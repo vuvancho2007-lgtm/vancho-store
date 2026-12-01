@@ -1,5 +1,5 @@
 /* ============================================================
-   VANCHOPREMIUM STORE - FIXED SYNTAX ERROR
+   VANCHOPREMIUM STORE - BẢN HOÀN THIỆN (CHỐNG LỖI DỮ LIỆU)
    ============================================================ */
 const http = require('http');
 const fs   = require('fs');
@@ -17,12 +17,16 @@ const REDIRECT_URI = 'https://vancho-store.onrender.com/auth/google/callback';
 
 let db = { products: [], keys: [], orders: [], nextProduct: 1, nextKey: 1, nextOrder: 1 };
 if (fs.existsSync(DATA_FILE)) {
-  try { db = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); } catch (e) {}
+  try { 
+    const parsed = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
+    if (parsed && typeof parsed === 'object') db = { ...db, ...parsed };
+  } catch (e) { console.log("File data.json lỗi, tự động tạo mới."); }
 }
 function save() { fs.writeFileSync(DATA_FILE, JSON.stringify(db, null, 2)); }
 
-if (db.products.length === 0 || !db.products[0].variants) {
-  db.products = []; db.keys = []; db.nextProduct = 1; db.nextKey = 1;
+// Khởi tạo dữ liệu mẫu nếu trống
+if (!Array.isArray(db.products) || db.products.length === 0 || !db.products[0].variants) {
+  db.products = []; db.keys = []; db.orders = []; db.nextProduct = 1; db.nextKey = 1;
   const sampleProducts = [
     { name: 'Windows 10 Pro', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/Windows_logo_-_2021.svg/200px-Windows_logo_-_2021.svg.png', desc: 'Hệ điều hành Windows 10 Professional bản quyền vĩnh viễn.', variants: [{name: '1 Tháng', price: 50000}, {name: '1 Năm', price: 150000}, {name: 'Vĩnh Viễn', price: 250000}] },
     { name: 'Windows 11 Pro', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/Windows_logo_-_2021.svg/200px-Windows_logo_-_2021.svg.png', desc: 'Giao diện mới, hiệu năng vượt trội, kích hoạt trực tuyến 100%.', variants: [{name: '1 Năm', price: 180000}, {name: 'Vĩnh Viễn', price: 300000}] },
@@ -307,6 +311,7 @@ function switchProfileTab(tab) {
 async function fetchAndRenderOrders() {
   document.getElementById('profile-content-area').innerHTML = '<div style="text-align:center; padding:50px; color:#94a3b8;">Đang tải đơn hàng...</div>';
   userOrders = await api('/api/orders?email=' + encodeURIComponent(currentUserEmail));
+  if (!Array.isArray(userOrders)) userOrders = [];
   let pendingCount = userOrders.filter(o => o.status === 'pending').length;
   let paidCount = userOrders.filter(o => o.status === 'paid').length;
   let html = '<div class="content-header"><h2>📄 Đơn hàng của tôi</h2><div style="font-size:14px; color:#94a3b8;">Tổng cộng <b>' + userOrders.length + '</b> đơn hàng</div></div><div class="order-tabs"><div class="order-tab active" onclick="filterOrders(\'all\', this)">Tất cả <span>' + userOrders.length + '</span></div><div class="order-tab" onclick="filterOrders(\'pending\', this)">Chờ xử lý <span>' + pendingCount + '</span></div><div class="order-tab" onclick="filterOrders(\'paid\', this)">Hoàn thành <span>' + paidCount + '</span></div></div><div id="orders-list-container"></div>';
@@ -428,6 +433,10 @@ function confirmPayment(orderId) {
 
 function loadProducts() {
   api('/api/products').then(list => {
+    if (!Array.isArray(list)) { 
+      document.getElementById('products-grid').innerHTML = '<div style="color:#ef4444">Lỗi tải sản phẩm. Vui lòng F5 tải lại trang.</div>';
+      return; 
+    }
     allProducts = list;
     let html = '';
     list.forEach(p => {
@@ -484,43 +493,60 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (p === '/api/products' && m === 'GET') {
-    return json(res, 200, db.products.filter(x => x.active).map(x => ({ id: x.id, name: x.name, img: x.img, desc: x.desc, variants: x.variants, sold: x.sold, rating: x.rating, stock: db.keys.filter(k => k.product_id === x.id && k.status === 'available').length })));
+    const products = Array.isArray(db.products) ? db.products : [];
+    const keys = Array.isArray(db.keys) ? db.keys : [];
+    return json(res, 200, products.filter(x => x.active).map(x => ({ id: x.id, name: x.name, img: x.img, desc: x.desc, variants: x.variants, sold: x.sold, rating: x.rating, stock: keys.filter(k => k.product_id === x.id && k.status === 'available').length })));
   }
+  
   if (p === '/api/orders' && m === 'POST') {
     let body = {}; try { body = JSON.parse(await readBody(req) || '{}'); } catch (e) {}
     const email = (body.email || '').trim(); const pid = Number(body.product_id);
     if (!email || !pid) return json(res, 400, { error: 'Thiếu dữ liệu' });
-    const prod = db.products.find(x => x.id === pid && x.active);
+    const products = Array.isArray(db.products) ? db.products : [];
+    const keys = Array.isArray(db.keys) ? db.keys : [];
+    const prod = products.find(x => x.id === pid && x.active);
     if (!prod) return json(res, 404, { error: 'Sản phẩm không tồn tại' });
-    if (db.keys.filter(k => k.product_id === pid && k.status === 'available').length === 0) return json(res, 400, { error: 'Hết key' });
+    if (keys.filter(k => k.product_id === pid && k.status === 'available').length === 0) return json(res, 400, { error: 'Hết key' });
     const amount = Number(body.amount) || prod.variants[0].price;
     const order = { id: db.nextOrder++, email, product_id: pid, amount: amount, status: 'pending', key: null, created_at: new Date().toISOString() };
     db.orders.push(order); save(); return json(res, 200, { order_id: order.id, amount: order.amount, status: 'pending' });
   }
+  
   const payMatch = p.match(/^\/api\/orders\/(\d+)\/pay$/);
   if (payMatch && m === 'POST') {
-    const id = Number(payMatch[1]); const order = db.orders.find(o => o.id === id);
+    const id = Number(payMatch[1]); const orders = Array.isArray(db.orders) ? db.orders : []; const keys = Array.isArray(db.keys) ? db.keys : [];
+    const order = orders.find(o => o.id === id);
     if (!order || order.status !== 'pending') return json(res, 400, { error: 'Đơn không hợp lệ' });
-    const key = db.keys.find(k => k.product_id === order.product_id && k.status === 'available');
+    const key = keys.find(k => k.product_id === order.product_id && k.status === 'available');
     if (!key) return json(res, 400, { error: 'Hết key' });
     key.status = 'sold'; key.order_id = id; order.status = 'paid'; order.key = key.code; save();
     return json(res, 200, { status: 'paid', key_code: key.code });
   }
+  
   if (p === '/api/orders' && m === 'GET') {
     const email = query.email; if (!email) return json(res, 400, { error: 'Thiếu email' });
-    return json(res, 200, db.orders.filter(o => o.email === email).sort((a, b) => b.id - a.id).map(o => { const prod = db.products.find(x => x.id === o.product_id); return { ...o, product_name: prod ? prod.name : '' }; }));
+    const orders = Array.isArray(db.orders) ? db.orders : []; const products = Array.isArray(db.products) ? db.products : [];
+    return json(res, 200, orders.filter(o => o.email === email).sort((a, b) => b.id - a.id).map(o => { const prod = products.find(x => x.id === o.product_id); return { ...o, product_name: prod ? prod.name : '' }; }));
   }
+  
   if (p.startsWith('/api/admin/')) {
     if (req.headers['x-admin-token'] !== ADMIN_TOKEN) return json(res, 401, { error: 'Sai token admin' });
-    if (p === '/api/admin/keys' && m === 'GET') return json(res, 200, db.keys.slice().sort((a, b) => b.id - a.id).slice(0, 500).map(k => { const prod = db.products.find(x => x.id === k.product_id); return { ...k, product_name: prod ? prod.name : '' }; }));
+    if (p === '/api/admin/keys' && m === 'GET') {
+      const keys = Array.isArray(db.keys) ? db.keys : []; const products = Array.isArray(db.products) ? db.products : [];
+      return json(res, 200, keys.slice().sort((a, b) => b.id - a.id).slice(0, 500).map(k => { const prod = products.find(x => x.id === k.product_id); return { ...k, product_name: prod ? prod.name : '' }; }));
+    }
     if (p === '/api/admin/keys' && m === 'POST') {
       let body = {}; try { body = JSON.parse(await readBody(req) || '{}'); } catch (e) {}
-      const pid = Number(body.product_id); const keys = Array.isArray(body.keys) ? body.keys : [];
-      if (!pid || !keys.length) return json(res, 400, { error: 'Sai dữ liệu' });
-      let inserted = 0; keys.forEach(c => { c = String(c).trim(); if (!c || db.keys.some(k => k.code === c)) return; db.keys.push({ id: db.nextKey++, product_id: pid, code: c, status: 'available', order_id: null }); inserted++; });
+      const pid = Number(body.product_id); const keysArr = Array.isArray(body.keys) ? body.keys : [];
+      if (!pid || !keysArr.length) return json(res, 400, { error: 'Sai dữ liệu' });
+      if (!Array.isArray(db.keys)) db.keys = [];
+      let inserted = 0; keysArr.forEach(c => { c = String(c).trim(); if (!c || db.keys.some(k => k.code === c)) return; db.keys.push({ id: db.nextKey++, product_id: pid, code: c, status: 'available', order_id: null }); inserted++; });
       save(); return json(res, 200, { inserted });
     }
-    if (p === '/api/admin/orders' && m === 'GET') return json(res, 200, db.orders.slice().sort((a, b) => b.id - a.id).slice(0, 500).map(o => { const prod = db.products.find(x => x.id === o.product_id); return { ...o, product_name: prod ? prod.name : '' }; }));
+    if (p === '/api/admin/orders' && m === 'GET') {
+      const orders = Array.isArray(db.orders) ? db.orders : []; const products = Array.isArray(db.products) ? db.products : [];
+      return json(res, 200, orders.slice().sort((a, b) => b.id - a.id).slice(0, 500).map(o => { const prod = products.find(x => x.id === o.product_id); return { ...o, product_name: prod ? prod.name : '' }; }));
+    }
     return json(res, 404, { error: 'Không tìm thấy' });
   }
 
