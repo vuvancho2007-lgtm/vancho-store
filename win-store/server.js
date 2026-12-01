@@ -1,33 +1,32 @@
 /* ============================================================
-   VANCHOPREMIUM STORE - All-in-one
-   Chạy: node server.js   (không cần npm install)
+   VANCHOPREMIUM STORE - Hoàn ch?nh (Tích h?p ??ng nh?p Google)
    ============================================================ */
 const http = require('http');
 const fs   = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const querystring = require('querystring');
 
 const PORT        = process.env.PORT || 3000;
-const ADMIN_TOKEN = process.env.ADMIN_TOKEN || 'admin123';  // đổi khi deploy
+const ADMIN_TOKEN = process.env.ADMIN_TOKEN || 'admin123';
 const DATA_FILE   = path.join(__dirname, 'data.json');
 
-/* ---------- 1. DATABASE (JSON file) ---------- */
+const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
+const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET;
+const REDIRECT_URI = 'https://vancho-store.onrender.com/auth/google/callback';
+
+/* ---------- 1. DATABASE ---------- */
 let db = { products: [], keys: [], orders: [], nextProduct: 1, nextKey: 1, nextOrder: 1 };
 if (fs.existsSync(DATA_FILE)) {
   try { db = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); } catch (e) {}
 }
 function save() { fs.writeFileSync(DATA_FILE, JSON.stringify(db, null, 2)); }
 
-// Seed dữ liệu mẫu lần đầu
 if (db.products.length === 0) {
   [
-    ['Gói 1 Giờ', '1h', 10000],
-    ['Gói 6 Giờ', '6h', 30000],
-    ['Gói 12 Giờ', '12h', 50000],
-    ['Gói 1 Ngày', '1d', 80000],
-    ['Gói 1 Tuần', '1w', 300000],
-    ['Gói 1 Tháng', '1m', 900000],
-    ['Gói Vĩnh Viễn', 'forever', 2000000],
+    ['Windows 10 Pro', 'V?nh vi?n', 200000],
+    ['Windows 11 Pro', 'V?nh vi?n', 250000],
+    ['Office 2021 Pro Plus', 'V?nh vi?n', 300000],
   ].forEach(([name, dur, price]) => {
     db.products.push({ id: db.nextProduct++, name, duration: dur, price, active: true });
   });
@@ -80,11 +79,15 @@ const USER_HTML = `<!DOCTYPE html>
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:system-ui,Arial,sans-serif;background:#0f172a;color:#e5e7eb;padding:20px;min-height:100vh}
   .wrap{max-width:1000px;margin:0 auto}
+  .navbar { display: flex; justify-content: space-between; align-items: center; background: #111827; padding: 12px 20px; border-radius: 14px; margin-bottom: 24px; border: 1px solid #1f2937; }
+  .logo { font-size: 20px; font-weight: bold; color: #38bdf8; }
+  .btn-google { background: #fff; color: #333; border: none; padding: 8px 16px; border-radius: 8px; font-weight: bold; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 14px; text-decoration: none; }
+  .btn-google:hover { background: #e2e8f0; }
+  .user-info { display: flex; align-items: center; gap: 12px; font-size: 14px; }
+  .logout { color: #ef4444; cursor: pointer; text-decoration: underline; font-size: 12px; }
   h1{color:#38bdf8;text-align:center;margin-bottom:6px;font-size:26px}
   .sub{text-align:center;color:#94a3b8;margin-bottom:24px;font-size:14px}
   .panel{background:#111827;border:1px solid #1f2937;border-radius:14px;padding:18px;margin-bottom:22px}
-  label{font-size:14px;color:#cbd5e1;display:block;margin-bottom:6px}
-  input{width:100%;padding:10px;border-radius:8px;border:1px solid #334155;background:#020617;color:#e5e7eb;font-size:14px}
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
   .card{background:#111827;border:1px solid #1f2937;border-radius:14px;padding:16px;text-align:center;transition:.2s}
   .card:hover{border-color:#38bdf8;transform:translateY(-3px)}
@@ -93,7 +96,6 @@ const USER_HTML = `<!DOCTYPE html>
   .stock{font-size:12px;color:#94a3b8;margin-bottom:10px}
   .btn{background:#38bdf8;color:#020617;font-weight:bold;border:0;padding:10px;border-radius:10px;cursor:pointer;width:100%;font-size:14px}
   .btn:disabled{background:#475569;color:#94a3b8;cursor:not-allowed}
-  .btn2{max-width:220px;margin-top:10px}
   .order-item{background:#020617;border:1px solid #1f2937;border-radius:10px;padding:12px;margin-bottom:10px;font-size:13px;line-height:1.6}
   .key{color:#22c55e;font-family:monospace;font-weight:bold;word-break:break-all}
   .badge-paid{color:#22c55e}
@@ -104,94 +106,77 @@ const USER_HTML = `<!DOCTYPE html>
 </head>
 <body>
 <div class="wrap">
-  <h1>VanChoPremium Store</h1>
-  <p class="sub">Mua key tự động — thanh toán xong nhận key ngay</p>
-
-  <div class="panel">
-    <label>Email của bạn (dùng để nhận key)</label>
-    <input id="email" type="email" placeholder="ban@example.com" />
+  <div class="navbar">
+    <div class="logo">VanChoPremium</div>
+    <div id="auth-area"></div>
   </div>
-
-  <div class="panel">
-    <h2>Chọn gói</h2>
-    <div id="products" class="grid"></div>
-  </div>
-
-  <div class="panel">
-    <h2>Đơn hàng của tôi</h2>
-    <button class="btn btn2" onclick="loadOrders()">Xem lịch sử đơn</button>
-    <div id="orders" style="margin-top:12px"></div>
-  </div>
+  <h1>Mua Key B?n Quy?n</h1>
+  <p class="sub">Thanh toán xong nh?n key ngay</p>
+  <div class="panel"><h2>Ch?n gói</h2><div id="products" class="grid"></div></div>
+  <div class="panel"><h2>??n hàng c?a tôi</h2><div id="orders"><div class="empty">Vui lòng ??ng nh?p ?? xem ??n hàng.</div></div></div>
 </div>
-
 <script>
+let currentUserEmail = localStorage.getItem('user_email') || null;
+const urlParams = new URLSearchParams(window.location.search);
+if (urlParams.has('login_email')) {
+  currentUserEmail = urlParams.get('login_email');
+  localStorage.setItem('user_email', currentUserEmail);
+  window.history.replaceState({}, document.title, "/");
+}
 function api(url, opts) {
   opts = opts || {};
   opts.headers = { 'Content-Type': 'application/json' };
   return fetch(url, opts).then(function(r){ return r.json(); });
 }
-function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){
-  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
-}); }
-
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function logout() { currentUserEmail = null; localStorage.removeItem('user_email'); updateAuthUI(); document.getElementById('orders').innerHTML = '<div class="empty">Vui lòng ??ng nh?p ?? xem ??n hàng.</div>'; }
+function updateAuthUI() {
+  const authArea = document.getElementById('auth-area');
+  if (currentUserEmail) {
+    authArea.innerHTML = '<div class="user-info"><span>?? Chào, <b>' + esc(currentUserEmail) + '</b></span><span class="logout" onclick="logout()">??ng xu?t</span></div>';
+  } else {
+    authArea.innerHTML = '<a href="/auth/google" class="btn-google"><img src="https://upload.wikimedia.org/wikipedia/commons/5/53/Google_%22G%22_Logo.svg" width="16" alt="G"> ??ng nh?p Gmail</a>';
+  }
+}
 function loadProducts() {
   api('/api/products').then(function(list) {
     var html = '';
     list.forEach(function(p) {
       var dis = p.stock === 0 ? 'disabled' : '';
-      var label = p.stock === 0 ? 'Hết key' : 'Mua ngay';
-      html += '<div class="card">'
-        + '<h3>' + esc(p.name) + '</h3>'
-        + '<div class="price">' + p.price.toLocaleString('vi-VN') + ' đ</div>'
-        + '<div class="stock">Còn ' + p.stock + ' key</div>'
-        + '<button class="btn" ' + dis + ' onclick="buy(' + p.id + ')">' + label + '</button>'
-        + '</div>';
+      var label = p.stock === 0 ? 'H?t key' : 'Mua ngay';
+      html += '<div class="card"><h3>' + esc(p.name) + '</h3><div class="price">' + p.price.toLocaleString('vi-VN') + ' ?</div><div class="stock">Còn ' + p.stock + ' key</div><button class="btn" ' + dis + ' onclick="buy(' + p.id + ')">' + label + '</button></div>';
     });
     document.getElementById('products').innerHTML = html;
   });
 }
-
 function buy(product_id) {
-  var email = document.getElementById('email').value.trim();
-  if (!email) { alert('Nhập email trước nhé'); return; }
-  api('/api/orders', { method: 'POST', body: JSON.stringify({ email: email, product_id: product_id }) })
+  if (!currentUserEmail) { alert('Vui lòng ??ng nh?p b?ng Gmail tr??c khi mua hàng!'); return; }
+  api('/api/orders', { method: 'POST', body: JSON.stringify({ email: currentUserEmail, product_id: product_id }) })
     .then(function(order) {
       if (order.error) { alert(order.error); return; }
-      // Mô phỏng thanh toán - sau này thay bằng cổng thật
       return api('/api/orders/' + order.order_id + '/pay', { method: 'POST' });
     })
     .then(function(paid) {
       if (!paid) return;
       if (paid.error) { alert(paid.error); return; }
-      alert('Thanh toán thành công!\\nKey của bạn: ' + paid.key_code);
-      loadProducts();
-      loadOrders();
+      alert('Thanh toán thành công!\\nKey c?a b?n: ' + paid.key_code);
+      loadProducts(); loadOrders();
     });
 }
-
 function loadOrders() {
-  var email = document.getElementById('email').value.trim();
-  if (!email) { alert('Nhập email trước nhé'); return; }
-  api('/api/orders?email=' + encodeURIComponent(email)).then(function(list) {
+  if (!currentUserEmail) return;
+  api('/api/orders?email=' + encodeURIComponent(currentUserEmail)).then(function(list) {
     var box = document.getElementById('orders');
-    if (!list.length) { box.innerHTML = '<div class="empty">Chưa có đơn hàng nào.</div>'; return; }
+    if (!list.length) { box.innerHTML = '<div class="empty">Ch?a có ??n hàng nào.</div>'; return; }
     var html = '';
     list.forEach(function(o) {
-      var status = o.status === 'paid'
-        ? '<span class="badge-paid">Đã thanh toán</span>'
-        : '<span class="badge-pending">Chờ thanh toán</span>';
-      html += '<div class="order-item">'
-        + '<b>#' + o.id + '</b> — ' + esc(o.product_name) + ' — '
-        + o.amount.toLocaleString('vi-VN') + ' đ — ' + status + '<br/>'
-        + (o.key ? 'Key: <span class="key">' + esc(o.key) + '</span><br/>' : '')
-        + '<small>' + esc(o.created_at) + '</small>'
-        + '</div>';
+      var status = o.status === 'paid' ? '<span class="badge-paid">?ã thanh toán</span>' : '<span class="badge-pending">Ch? thanh toán</span>';
+      html += '<div class="order-item"><b>#' + o.id + '</b> — ' + esc(o.product_name) + ' — ' + o.amount.toLocaleString('vi-VN') + ' ? — ' + status + '<br/>' + (o.key ? 'Key: <span class="key">' + esc(o.key) + '</span><br/>' : '') + '<small>' + esc(o.created_at) + '</small></div>';
     });
     box.innerHTML = html;
   });
 }
-
-loadProducts();
+updateAuthUI(); loadProducts(); if(currentUserEmail) loadOrders();
 </script>
 </body>
 </html>`;
@@ -201,7 +186,6 @@ const ADMIN_HTML = `<!DOCTYPE html>
 <html lang="vi">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>Admin - VanChoPremium</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
@@ -221,67 +205,51 @@ const ADMIN_HTML = `<!DOCTYPE html>
 <body>
 <div class="wrap">
   <h1>Admin - VanChoPremium Store</h1>
-
   <div class="panel">
     <h2>1. Token admin</h2>
-    <input id="token" placeholder="Nhập ADMIN_TOKEN" value="admin123" />
+    <input id="token" placeholder="Nh?p ADMIN_TOKEN" value="admin123" />
   </div>
-
   <div class="panel">
-    <h2>2. Nhập key mới vào kho</h2>
-    <input id="pid" type="number" placeholder="Product ID (1..7)" />
-    <textarea id="keys" rows="4" placeholder="Mỗi dòng 1 key"></textarea>
-    <button onclick="addKeys()">Nhập key</button>
+    <h2>2. Nh?p key m?i vào kho</h2>
+    <input id="pid" type="number" placeholder="Product ID (1: Win 10, 2: Win 11, 3: Office)" />
+    <textarea id="keys" rows="4" placeholder="M?i dòng 1 key"></textarea>
+    <button onclick="addKeys()">Nh?p key</button>
   </div>
-
   <div class="panel">
     <h2>3. Kho key</h2>
-    <button onclick="loadKeys()">Tải kho key</button>
+    <button onclick="loadKeys()">T?i kho key</button>
     <div id="keysBox"></div>
   </div>
-
   <div class="panel">
-    <h2>4. Đơn hàng</h2>
-    <button onclick="loadOrders()">Tải đơn hàng</button>
+    <h2>4. ??n hàng</h2>
+    <button onclick="loadOrders()">T?i ??n hàng</button>
     <div id="ordersBox"></div>
   </div>
 </div>
-
 <script>
 function h() { return { 'Content-Type': 'application/json', 'x-admin-token': document.getElementById('token').value }; }
-function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){
-  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
-}); }
-
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function addKeys() {
   var product_id = Number(document.getElementById('pid').value);
   var keys = document.getElementById('keys').value.split('\\n').map(function(s){return s.trim();}).filter(Boolean);
   fetch('/api/admin/keys', { method: 'POST', headers: h(), body: JSON.stringify({ product_id: product_id, keys: keys }) })
     .then(function(r){ return r.json(); })
-    .then(function(r){
-      alert(r.error ? r.error : 'Đã thêm ' + r.inserted + ' key');
-    });
+    .then(function(r){ alert(r.error ? r.error : '?ã thêm ' + r.inserted + ' key'); });
 }
-
 function loadKeys() {
   fetch('/api/admin/keys', { headers: h() }).then(function(r){ return r.json(); }).then(function(r){
     if (r.error) { alert(r.error); return; }
-    var html = '<table><tr><th>ID</th><th>Sản phẩm</th><th>Key</th><th>Trạng thái</th><th>Order</th></tr>';
-    r.forEach(function(k){
-      html += '<tr><td>' + k.id + '</td><td>' + esc(k.product_name) + '</td><td class="key">' + esc(k.code) + '</td><td>' + k.status + '</td><td>' + (k.order_id || '') + '</td></tr>';
-    });
+    var html = '<table><tr><th>ID</th><th>S?n ph?m</th><th>Key</th><th>Tr?ng thái</th><th>Order</th></tr>';
+    r.forEach(function(k){ html += '<tr><td>' + k.id + '</td><td>' + esc(k.product_name) + '</td><td class="key">' + esc(k.code) + '</td><td>' + k.status + '</td><td>' + (k.order_id || '') + '</td></tr>'; });
     html += '</table>';
     document.getElementById('keysBox').innerHTML = html;
   });
 }
-
 function loadOrders() {
   fetch('/api/admin/orders', { headers: h() }).then(function(r){ return r.json(); }).then(function(r){
     if (r.error) { alert(r.error); return; }
-    var html = '<table><tr><th>ID</th><th>Email</th><th>Sản phẩm</th><th>Tiền</th><th>Trạng thái</th><th>Key</th></tr>';
-    r.forEach(function(o){
-      html += '<tr><td>' + o.id + '</td><td>' + esc(o.email) + '</td><td>' + esc(o.product_name) + '</td><td>' + o.amount + '</td><td>' + o.status + '</td><td class="key">' + esc(o.key || '') + '</td></tr>';
-    });
+    var html = '<table><tr><th>ID</th><th>Email</th><th>S?n ph?m</th><th>Ti?n</th><th>Tr?ng thái</th><th>Key</th></tr>';
+    r.forEach(function(o){ html += '<tr><td>' + o.id + '</td><td>' + esc(o.email) + '</td><td>' + esc(o.product_name) + '</td><td>' + o.amount + '</td><td>' + o.status + '</td><td class="key">' + esc(o.key || '') + '</td></tr>'; });
     html += '</table>';
     document.getElementById('ordersBox').innerHTML = html;
   });
@@ -294,118 +262,114 @@ function loadOrders() {
 const server = http.createServer(async (req, res) => {
   const { path: p, query } = url(req);
   const m = req.method;
-
   if (m === 'OPTIONS') return send(res, 204, 'text/plain', '');
 
-  // ---- API công khai ----
-  if (p === '/api/products' && m === 'GET') {
-    return json(res, 200, db.products.filter(x => x.active).map(x => ({
-      id: x.id, name: x.name, duration: x.duration, price: x.price,
-      stock: db.keys.filter(k => k.product_id === x.id && k.status === 'available').length,
-    })));
+  // ---- X? LÝ ??NG NH?P GOOGLE ----
+  if (p === '/auth/google') {
+    const authUrl = 'https://accounts.google.com/o/oauth2/v2/auth?' + querystring.stringify({
+      client_id: GOOGLE_CLIENT_ID,
+      redirect_uri: REDIRECT_URI,
+      response_type: 'code',
+      scope: 'email profile',
+      access_type: 'online',
+    });
+    res.writeHead(302, { Location: authUrl });
+    return res.end();
   }
 
+  if (p === '/auth/google/callback') {
+    const code = query.code;
+    if (!code) return send(res, 400, 'text/plain', 'Không có mã xác th?c t? Google.');
+    try {
+      const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: querystring.stringify({
+          code: code, client_id: GOOGLE_CLIENT_ID, client_secret: GOOGLE_CLIENT_SECRET,
+          redirect_uri: REDIRECT_URI, grant_type: 'authorization_code',
+        }),
+      });
+      const tokenData = await tokenRes.json();
+      if (tokenData.error) throw new Error(tokenData.error_description || 'L?i l?y token');
+      const userRes = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
+        headers: { Authorization: 'Bearer ' + tokenData.access_token },
+      });
+      const userData = await userRes.json();
+      const redirectUrl = '/?login_email=' + encodeURIComponent(userData.email);
+      res.writeHead(302, { Location: redirectUrl });
+      return res.end();
+    } catch (error) {
+      console.error(error);
+      return send(res, 500, 'text/plain', 'L?i ??ng nh?p: ' + error.message);
+    }
+  }
+
+  // ---- API C? GI? NGUYÊN ----
+  if (p === '/api/products' && m === 'GET') {
+    return json(res, 200, db.products.filter(x => x.active).map(x => ({ id: x.id, name: x.name, duration: x.duration, price: x.price, stock: db.keys.filter(k => k.product_id === x.id && k.status === 'available').length })));
+  }
   if (p === '/api/orders' && m === 'POST') {
-    let body = {};
-    try { body = JSON.parse(await readBody(req) || '{}'); } catch (e) {}
-    const email = (body.email || '').trim();
-    const pid   = Number(body.product_id);
-    if (!email || !pid) return json(res, 400, { error: 'Thiếu email hoặc product_id' });
-
+    let body = {}; try { body = JSON.parse(await readBody(req) || '{}'); } catch (e) {}
+    const email = (body.email || '').trim(); const pid = Number(body.product_id);
+    if (!email || !pid) return json(res, 400, { error: 'Thi?u email ho?c product_id' });
     const prod = db.products.find(x => x.id === pid && x.active);
-    if (!prod) return json(res, 404, { error: 'Sản phẩm không tồn tại' });
-
-    const stock = db.keys.filter(k => k.product_id === pid && k.status === 'available').length;
-    if (stock === 0) return json(res, 400, { error: 'Hết key' });
-
-    const order = {
-      id: db.nextOrder++, email, product_id: pid, amount: prod.price,
-      status: 'pending', key: null, created_at: new Date().toISOString(),
-    };
+    if (!prod) return json(res, 404, { error: 'S?n ph?m không t?n t?i' });
+    if (db.keys.filter(k => k.product_id === pid && k.status === 'available').length === 0) return json(res, 400, { error: 'H?t key' });
+    const order = { id: db.nextOrder++, email, product_id: pid, amount: prod.price, status: 'pending', key: null, created_at: new Date().toISOString() };
     db.orders.push(order); save();
     return json(res, 200, { order_id: order.id, amount: order.amount, status: 'pending' });
   }
-
   const payMatch = p.match(/^\/api\/orders\/(\d+)\/pay$/);
   if (payMatch && m === 'POST') {
     const id = Number(payMatch[1]);
     const order = db.orders.find(o => o.id === id);
-    if (!order) return json(res, 404, { error: 'Đơn không tồn tại' });
-    if (order.status !== 'pending') return json(res, 400, { error: 'Đơn đã xử lý' });
-
+    if (!order || order.status !== 'pending') return json(res, 400, { error: '??n không h?p l?' });
     const key = db.keys.find(k => k.product_id === order.product_id && k.status === 'available');
-    if (!key) return json(res, 400, { error: 'Hết key' });
-
-    key.status = 'sold'; key.order_id = id;
-    order.status = 'paid'; order.key = key.code;
-    save();
+    if (!key) return json(res, 400, { error: 'H?t key' });
+    key.status = 'sold'; key.order_id = id; order.status = 'paid'; order.key = key.code; save();
     return json(res, 200, { status: 'paid', key_code: key.code });
   }
-
   if (p === '/api/orders' && m === 'GET') {
     const email = query.email;
-    if (!email) return json(res, 400, { error: 'Thiếu email' });
-    const list = db.orders
-      .filter(o => o.email === email)
-      .sort((a, b) => b.id - a.id)
-      .map(o => {
-        const prod = db.products.find(x => x.id === o.product_id);
-        return { ...o, product_name: prod ? prod.name : '' };
-      });
-    return json(res, 200, list);
+    if (!email) return json(res, 400, { error: 'Thi?u email' });
+    return json(res, 200, db.orders.filter(o => o.email === email).sort((a, b) => b.id - a.id).map(o => {
+      const prod = db.products.find(x => x.id === o.product_id);
+      return { ...o, product_name: prod ? prod.name : '' };
+    }));
   }
-
-  // ---- API admin ----
   if (p.startsWith('/api/admin/')) {
     if (req.headers['x-admin-token'] !== ADMIN_TOKEN) return json(res, 401, { error: 'Sai token admin' });
-
     if (p === '/api/admin/keys' && m === 'GET') {
       return json(res, 200, db.keys.slice().sort((a, b) => b.id - a.id).slice(0, 500).map(k => {
         const prod = db.products.find(x => x.id === k.product_id);
         return { ...k, product_name: prod ? prod.name : '' };
       }));
     }
-
     if (p === '/api/admin/keys' && m === 'POST') {
-      let body = {};
-      try { body = JSON.parse(await readBody(req) || '{}'); } catch (e) {}
-      const pid  = Number(body.product_id);
-      const keys = Array.isArray(body.keys) ? body.keys : [];
-      if (!pid || !keys.length) return json(res, 400, { error: 'Sai dữ liệu' });
+      let body = {}; try { body = JSON.parse(await readBody(req) || '{}'); } catch (e) {}
+      const pid = Number(body.product_id); const keys = Array.isArray(body.keys) ? body.keys : [];
+      if (!pid || !keys.length) return json(res, 400, { error: 'Sai d? li?u' });
       let inserted = 0;
       keys.forEach(c => {
-        c = String(c).trim();
-        if (!c) return;
-        if (db.keys.some(k => k.code === c)) return;
-        db.keys.push({ id: db.nextKey++, product_id: pid, code: c, status: 'available', order_id: null });
-        inserted++;
+        c = String(c).trim(); if (!c || db.keys.some(k => k.code === c)) return;
+        db.keys.push({ id: db.nextKey++, product_id: pid, code: c, status: 'available', order_id: null }); inserted++;
       });
-      save();
-      return json(res, 200, { inserted });
+      save(); return json(res, 200, { inserted });
     }
-
     if (p === '/api/admin/orders' && m === 'GET') {
       return json(res, 200, db.orders.slice().sort((a, b) => b.id - a.id).slice(0, 500).map(o => {
         const prod = db.products.find(x => x.id === o.product_id);
         return { ...o, product_name: prod ? prod.name : '' };
       }));
     }
-
-    return json(res, 404, { error: 'Không tìm thấy' });
+    return json(res, 404, { error: 'Không tìm th?y' });
   }
 
-  // ---- Trang HTML ----
   if (p === '/' || p === '/index.html') return send(res, 200, 'text/html; charset=utf-8', USER_HTML);
-  if (p === '/admin')                   return send(res, 200, 'text/html; charset=utf-8', ADMIN_HTML);
-
+  if (p === '/admin') return send(res, 200, 'text/html; charset=utf-8', ADMIN_HTML);
   send(res, 404, 'text/plain', 'Not found');
 });
 
 server.listen(PORT, () => {
-  console.log('==================================================');
-  console.log('  VanChoPremium Store đã chạy!');
-  console.log('  Khách:  http://localhost:' + PORT);
-  console.log('  Admin:  http://localhost:' + PORT + '/admin');
-  console.log('  Token:  ' + ADMIN_TOKEN);
-  console.log('==================================================');
+  console.log('VanChoPremium Store ?ã ch?y!');
 });
