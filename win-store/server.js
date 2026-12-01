@@ -1,5 +1,5 @@
 /* ============================================================
-   VANCHOPREMIUM STORE - FIXED JAVASCRIPT SYNTAX
+   VANCHOPREMIUM STORE - CLEAN & FIXED VERSION
    ============================================================ */
 const http = require('http');
 const fs   = require('fs');
@@ -15,12 +15,13 @@ const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
 const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET;
 const REDIRECT_URI = 'https://vancho-store.onrender.com/auth/google/callback';
 
+// --- KHỞI TẠO DATABASE ---
 let db = { products: [], keys: [], orders: [], nextProduct: 1, nextKey: 1, nextOrder: 1 };
 if (fs.existsSync(DATA_FILE)) {
   try { 
     const parsed = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
     if (parsed && typeof parsed === 'object') db = { ...db, ...parsed };
-  } catch (e) { console.log("File data.json loi, tu dong tao moi."); }
+  } catch (e) { console.log("File data.json loi, tao moi."); }
 }
 function save() { fs.writeFileSync(DATA_FILE, JSON.stringify(db, null, 2)); }
 
@@ -40,9 +41,9 @@ if (!Array.isArray(db.products) || db.products.length === 0 || !db.products[0].v
   save();
 }
 
-function send(res, code, type, body) { res.writeHead(code, { 'Content-Type': type, 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type, x-admin-token', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS' }); res.end(body); }
+function send(res, code, type, body) { res.writeHead(code, { 'Content-Type': type, 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type, x-admin-token' }); res.end(body); }
 function json(res, code, obj) { send(res, code, 'application/json; charset=utf-8', JSON.stringify(obj)); }
-function readBody(req) { return new Promise((resolve, reject) => { let b = ''; req.on('data', c => b += c); req.on('end', () => resolve(b)); req.on('error', reject); }); }
+function readBody(req) { return new Promise((resolve, reject) => { let b = ''; req.on('data', c => b += c); req.on('end', () => resolve(b)); }); }
 function url(req) { const u = new URL(req.url, 'http://x'); return { path: u.pathname, query: Object.fromEntries(u.searchParams) }; }
 
 const USER_HTML = `<!DOCTYPE html>
@@ -242,34 +243,59 @@ const USER_HTML = `<!DOCTYPE html>
   <a href="https://zalo.me/0383861615" target="_blank" class="zalo-float">Zalo</a>
 
 <script>
-let currentUserEmail = localStorage.getItem('user_email') || null;
-let allProducts = [];
-let currentProduct = null;
-let selectedVariantIdx = 0;
-let currentQty = 1;
-let discountPercent = 0;
-let userOrders = [];
+var currentUserEmail = localStorage.getItem('user_email') || null;
+var allProducts = [];
+var currentProduct = null;
+var selectedVariantIdx = 0;
+var currentQty = 1;
+var discountPercent = 0;
+var userOrders = [];
 
-const urlParams = new URLSearchParams(window.location.search);
-if (urlParams.has('login_email')) {
-  currentUserEmail = urlParams.get('login_email');
-  localStorage.setItem('user_email', currentUserEmail);
-  window.history.replaceState({}, document.title, "/");
+window.onload = function() {
+  var urlParams = new URLSearchParams(window.location.search);
+  if (urlParams.has('login_email')) {
+    currentUserEmail = urlParams.get('login_email');
+    localStorage.setItem('user_email', currentUserEmail);
+    window.history.replaceState({}, document.title, "/");
+  }
+  updateAuthUI(); 
+  loadProducts();
+};
+
+function api(url, opts) { 
+  opts = opts || {}; 
+  opts.headers = { 'Content-Type': 'application/json' }; 
+  return fetch(url, opts).then(function(r) { return r.json(); }); 
 }
 
-function api(url, opts) { opts = opts || {}; opts.headers = { 'Content-Type': 'application/json' }; return fetch(url, opts).then(r => r.json()); }
-function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function esc(s){ 
+  return String(s==null?'':s).replace(/[&<>"']/g, function(c){ 
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; 
+  }); 
+}
 
-function logout() { currentUserEmail = null; localStorage.removeItem('user_email'); updateAuthUI(); showHome(); }
+function logout() { 
+  currentUserEmail = null; 
+  localStorage.removeItem('user_email'); 
+  updateAuthUI(); 
+  showHome(); 
+}
 
 function updateAuthUI() {
-  const authArea = document.getElementById('auth-area');
+  var authArea = document.getElementById('auth-area');
+  if (!authArea) return;
   if (currentUserEmail) {
-    let initial = currentUserEmail.charAt(0).toUpperCase();
-    let shortName = currentUserEmail.split('@')[0];
-    authArea.innerHTML = '<div class="user-widget" onclick="showProfile(\'orders\')"><div class="avatar">' + initial + '</div><div class="user-details"><b>' + esc(shortName) + '</b><span>0 đ</span></div></div>';
-    document.getElementById('profile-avatar').innerText = initial;
-    document.getElementById('profile-name').innerText = shortName;
+    var initial = currentUserEmail.charAt(0).toUpperCase();
+    var shortName = currentUserEmail.split('@')[0];
+    var html = '<div class="user-widget" onclick="showProfile(\'orders\')">';
+    html += '<div class="avatar">' + initial + '</div>';
+    html += '<div class="user-details"><b>' + esc(shortName) + '</b><span>0 đ</span></div></div>';
+    authArea.innerHTML = html;
+    
+    var pAvatar = document.getElementById('profile-avatar');
+    var pName = document.getElementById('profile-name');
+    if (pAvatar) pAvatar.innerText = initial;
+    if (pName) pName.innerText = shortName;
   } else {
     authArea.innerHTML = '<a href="/auth/google" class="btn-login"><img src="https://upload.wikimedia.org/wikipedia/commons/5/53/Google_%22G%22_Logo.svg" width="16"> Đăng nhập Gmail</a>';
   }
@@ -279,7 +305,8 @@ function hideAllViews() {
   document.getElementById('home-view').style.display = 'none';
   document.getElementById('detail-view').style.display = 'none';
   document.getElementById('profile-view').style.display = 'none';
-  document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
+  var links = document.querySelectorAll('.nav-links a');
+  for(var i=0; i<links.length; i++){ links[i].classList.remove('active'); }
 }
 
 function showHome() {
@@ -297,13 +324,19 @@ function showProfile(tab) {
 }
 
 function switchProfileTab(tab) {
-  document.querySelectorAll('.menu-item').forEach(el => el.classList.remove('active'));
+  var items = document.querySelectorAll('.menu-item');
+  for(var i=0; i<items.length; i++){ items[i].classList.remove('active'); }
+  
   if (tab === 'orders') {
-    document.querySelectorAll('.menu-item')[1].classList.add('active');
+    if(items[1]) items[1].classList.add('active');
     fetchAndRenderOrders();
   } else {
-    document.querySelectorAll('.menu-item')[0].classList.add('active');
-    document.getElementById('profile-content-area').innerHTML = '<div class="content-header"><h2>👤 Thông tin cá nhân</h2></div><div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;"><div style="background:#1e293b; padding:15px; border-radius:8px; border:1px solid #334155;"><span style="color:#94a3b8; font-size:13px;">Tên đăng nhập</span><div style="font-size:16px; color:#f8fafc; font-weight:bold; margin-top:5px;">' + esc(currentUserEmail.split('@')[0]) + '</div></div><div style="background:#1e293b; padding:15px; border-radius:8px; border:1px solid #334155;"><span style="color:#94a3b8; font-size:13px;">Địa chỉ Email</span><div style="font-size:16px; color:#f8fafc; font-weight:bold; margin-top:5px;">' + esc(currentUserEmail) + '</div></div></div>';
+    if(items[0]) items[0].classList.add('active');
+    var html = '<div class="content-header"><h2>👤 Thông tin cá nhân</h2></div><div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">';
+    html += '<div style="background:#1e293b; padding:15px; border-radius:8px; border:1px solid #334155;"><span style="color:#94a3b8; font-size:13px;">Tên đăng nhập</span><div style="font-size:16px; color:#f8fafc; font-weight:bold; margin-top:5px;">' + esc(currentUserEmail.split('@')[0]) + '</div></div>';
+    html += '<div style="background:#1e293b; padding:15px; border-radius:8px; border:1px solid #334155;"><span style="color:#94a3b8; font-size:13px;">Địa chỉ Email</span><div style="font-size:16px; color:#f8fafc; font-weight:bold; margin-top:5px;">' + esc(currentUserEmail) + '</div></div>';
+    html += '</div>';
+    document.getElementById('profile-content-area').innerHTML = html;
   }
 }
 
@@ -311,39 +344,53 @@ async function fetchAndRenderOrders() {
   document.getElementById('profile-content-area').innerHTML = '<div style="text-align:center; padding:50px; color:#94a3b8;">Đang tải đơn hàng...</div>';
   userOrders = await api('/api/orders?email=' + encodeURIComponent(currentUserEmail));
   if (!Array.isArray(userOrders)) userOrders = [];
-  let pendingCount = userOrders.filter(o => o.status === 'pending').length;
-  let paidCount = userOrders.filter(o => o.status === 'paid').length;
-  let html = '<div class="content-header"><h2>📄 Đơn hàng của tôi</h2><div style="font-size:14px; color:#94a3b8;">Tổng cộng <b>' + userOrders.length + '</b> đơn hàng</div></div><div class="order-tabs"><div class="order-tab active" onclick="filterOrders(\'all\', this)">Tất cả <span>' + userOrders.length + '</span></div><div class="order-tab" onclick="filterOrders(\'pending\', this)">Chờ xử lý <span>' + pendingCount + '</span></div><div class="order-tab" onclick="filterOrders(\'paid\', this)">Hoàn thành <span>' + paidCount + '</span></div></div><div id="orders-list-container"></div>';
+  var pendingCount = userOrders.filter(function(o){ return o.status === 'pending'; }).length;
+  var paidCount = userOrders.filter(function(o){ return o.status === 'paid'; }).length;
+  
+  var html = '<div class="content-header"><h2>📄 Đơn hàng của tôi</h2><div style="font-size:14px; color:#94a3b8;">Tổng cộng <b>' + userOrders.length + '</b> đơn hàng</div></div>';
+  html += '<div class="order-tabs"><div class="order-tab active" onclick="filterOrders(\'all\', this)">Tất cả <span>' + userOrders.length + '</span></div>';
+  html += '<div class="order-tab" onclick="filterOrders(\'pending\', this)">Chờ xử lý <span>' + pendingCount + '</span></div>';
+  html += '<div class="order-tab" onclick="filterOrders(\'paid\', this)">Hoàn thành <span>' + paidCount + '</span></div></div>';
+  html += '<div id="orders-list-container"></div>';
   document.getElementById('profile-content-area').innerHTML = html;
   renderOrdersList('all');
 }
 
 function filterOrders(status, el) {
-  document.querySelectorAll('.order-tab').forEach(t => t.classList.remove('active'));
+  var tabs = document.querySelectorAll('.order-tab');
+  for(var i=0; i<tabs.length; i++){ tabs[i].classList.remove('active'); }
   el.classList.add('active');
   renderOrdersList(status);
 }
 
 function renderOrdersList(statusFilter) {
-  let filtered = userOrders;
-  if (statusFilter !== 'all') filtered = userOrders.filter(o => o.status === statusFilter);
-  let container = document.getElementById('orders-list-container');
+  var filtered = userOrders;
+  if (statusFilter !== 'all') filtered = userOrders.filter(function(o){ return o.status === statusFilter; });
+  var container = document.getElementById('orders-list-container');
   if (filtered.length === 0) {
     container.innerHTML = '<div class="empty-state"><div class="icon">📦</div><h3>Chưa có đơn hàng nào</h3><p>Bạn chưa có đơn hàng nào. Hãy khám phá sản phẩm của chúng tôi!</p><button class="btn-buy" style="width:200px; margin:0 auto;" onclick="showHome()">🛒 Mua sắm ngay</button></div>';
     return;
   }
-  let html = '';
-  filtered.forEach(o => {
-    let statusText = o.status === 'paid' ? '<span style="color:#22c55e">Hoàn thành</span>' : '<span style="color:#facc15">Chờ xử lý</span>';
-    let prodImg = allProducts.find(p => p.name === o.product_name)?.img || '';
-    let keyHtml = o.key ? '<div class="order-key-box">KEY: ' + esc(o.key) + '</div>' : '<div style="color:#facc15; font-size:13px; margin-top:5px;">Đang chờ thanh toán...</div>';
-    html += '<div class="order-card"><div class="order-card-header"><div>Mã đơn: <b>#' + o.id + '</b> - <span style="color:#94a3b8; font-size:12px;">' + new Date(o.created_at).toLocaleString('vi-VN') + '</span></div><div>' + statusText + '</div></div><div class="order-card-body"><div class="order-product"><img src="' + prodImg + '"><div class="order-product-info"><h4>' + esc(o.product_name) + '</h4><p>Số tiền: <b style="color:#ef4444">' + o.amount.toLocaleString('vi-VN') + ' đ</b></p>' + keyHtml + '</div></div><div>' + (o.status === 'pending' ? '<button class="btn-buy" style="padding:10px 20px; font-size:14px;" onclick="payOldOrder(' + o.id + ')">Thanh toán</button>' : '') + '</div></div></div>';
+  var html = '';
+  filtered.forEach(function(o) {
+    var statusText = o.status === 'paid' ? '<span style="color:#22c55e">Hoàn thành</span>' : '<span style="color:#facc15">Chờ xử lý</span>';
+    var prodImg = '';
+    for(var i=0; i<allProducts.length; i++){
+      if(allProducts[i].name === o.product_name) { prodImg = allProducts[i].img; break; }
+    }
+    var keyHtml = o.key ? '<div class="order-key-box">KEY: ' + esc(o.key) + '</div>' : '<div style="color:#facc15; font-size:13px; margin-top:5px;">Đang chờ thanh toán...</div>';
+    
+    html += '<div class="order-card"><div class="order-card-header"><div>Mã đơn: <b>#' + o.id + '</b> - <span style="color:#94a3b8; font-size:12px;">' + new Date(o.created_at).toLocaleString('vi-VN') + '</span></div><div>' + statusText + '</div></div>';
+    html += '<div class="order-card-body"><div class="order-product"><img src="' + prodImg + '"><div class="order-product-info"><h4>' + esc(o.product_name) + '</h4><p>Số tiền: <b style="color:#ef4444">' + o.amount.toLocaleString('vi-VN') + ' đ</b></p>' + keyHtml + '</div></div>';
+    html += '<div>' + (o.status === 'pending' ? '<button class="btn-buy" style="padding:10px 20px; font-size:14px;" onclick="payOldOrder(' + o.id + ')">Thanh toán</button>' : '') + '</div></div></div>';
   });
   container.innerHTML = html;
 }
 
 function showDetail(productId) {
-  currentProduct = allProducts.find(p => p.id === productId);
+  for(var i=0; i<allProducts.length; i++){
+    if(allProducts[i].id === productId) { currentProduct = allProducts[i]; break; }
+  }
   if (!currentProduct) return;
   hideAllViews();
   document.getElementById('detail-view').style.display = 'block';
@@ -357,8 +404,9 @@ function showDetail(productId) {
   document.getElementById('detail-sold').innerText = currentProduct.sold;
   document.getElementById('detail-stock').innerText = currentProduct.stock;
   document.getElementById('qty-input').value = currentQty;
-  let vHtml = '';
-  currentProduct.variants.forEach((v, idx) => {
+  
+  var vHtml = '';
+  currentProduct.variants.forEach(function(v, idx) {
     vHtml += '<div class="variant-item ' + (idx === 0 ? 'active' : '') + '" onclick="selectVariant(' + idx + ')"><div class="variant-radio"></div><div style="flex:1;"><b style="display:block; color:#f8fafc;">' + v.name + '</b><span style="color:#22c55e; font-size:13px; font-weight:bold;">' + v.price.toLocaleString('vi-VN') + ' đ</span></div></div>';
   });
   document.getElementById('variant-list').innerHTML = vHtml;
@@ -367,7 +415,11 @@ function showDetail(productId) {
 
 function selectVariant(idx) {
   selectedVariantIdx = idx;
-  document.querySelectorAll('.variant-item').forEach((item, i) => { if (i === idx) item.classList.add('active'); else item.classList.remove('active'); });
+  var items = document.querySelectorAll('.variant-item');
+  for(var i=0; i<items.length; i++){
+    if (i === idx) items[i].classList.add('active'); 
+    else items[i].classList.remove('active'); 
+  }
   updatePrice();
 }
 
@@ -379,17 +431,29 @@ function changeQty(amount) {
 }
 
 function applyDiscount() {
-  let code = document.getElementById('discount-code').value.trim().toUpperCase();
-  if (code === 'GIAM10') { discountPercent = 10; document.getElementById('discount-row').style.display = 'flex'; updatePrice(); alert('Đã áp dụng mã 10%!'); }
-  else if (code === '') { discountPercent = 0; document.getElementById('discount-row').style.display = 'none'; updatePrice(); }
-  else { alert('Mã không hợp lệ!'); discountPercent = 0; document.getElementById('discount-row').style.display = 'none'; updatePrice(); }
+  var code = document.getElementById('discount-code').value.trim().toUpperCase();
+  if (code === 'GIAM10') { 
+    discountPercent = 10; 
+    document.getElementById('discount-row').style.display = 'flex'; 
+    updatePrice(); 
+    alert('Đã áp dụng mã 10%!'); 
+  } else if (code === '') { 
+    discountPercent = 0; 
+    document.getElementById('discount-row').style.display = 'none'; 
+    updatePrice(); 
+  } else { 
+    alert('Mã không hợp lệ!'); 
+    discountPercent = 0; 
+    document.getElementById('discount-row').style.display = 'none'; 
+    updatePrice(); 
+  }
 }
 
 function updatePrice() {
-  let basePrice = currentProduct.variants[selectedVariantIdx].price;
-  let subtotal = basePrice * currentQty;
-  let discountAmount = subtotal * (discountPercent / 100);
-  let total = subtotal - discountAmount;
+  var basePrice = currentProduct.variants[selectedVariantIdx].price;
+  var subtotal = basePrice * currentQty;
+  var discountAmount = subtotal * (discountPercent / 100);
+  var total = subtotal - discountAmount;
   document.getElementById('subtotal-price').innerText = subtotal.toLocaleString('vi-VN') + ' đ';
   document.getElementById('discount-price').innerText = '-' + discountAmount.toLocaleString('vi-VN') + ' đ';
   document.getElementById('total-price').innerText = total.toLocaleString('vi-VN') + ' đ';
@@ -397,22 +461,27 @@ function updatePrice() {
 
 function processCheckout() {
   if (!currentUserEmail) { alert('Vui lòng đăng nhập trước!'); return; }
-  let total = currentProduct.variants[selectedVariantIdx].price * currentQty;
+  var total = currentProduct.variants[selectedVariantIdx].price * currentQty;
   if (discountPercent > 0) total = total * (1 - discountPercent/100);
   api('/api/orders', { method: 'POST', body: JSON.stringify({ email: currentUserEmail, product_id: currentProduct.id, amount: total, qty: currentQty }) })
-    .then(order => {
+    .then(function(order) {
       if (order.error) { alert(order.error); return; }
       showPaymentModal(order.order_id, order.amount);
     });
 }
 
 function showPaymentModal(orderId, amount) {
-  document.getElementById('modalBody').innerHTML = '<h3 style="color:#38bdf8; margin-bottom:15px;">Thanh Toán Đơn Hàng #' + orderId + '</h3><p style="color:#cbd5e1">Chuyển khoản số tiền: <b style="color:#facc15; font-size:18px">' + amount.toLocaleString('vi-VN') + ' đ</b></p><div class="payment-info"><p>Ngân hàng: <b>Vietcombank</b></p><p>Số tài khoản: <b>0123456789</b></p><p>Chủ tài khoản: <b>VU VAN CHO</b></p><p>Nội dung CK: <b>NAP ' + orderId + '</b></p></div><button class="btn-buy" onclick="confirmPayment(' + orderId + ')">Tôi Đã Chuyển Khoản</button>';
+  var html = '<h3 style="color:#38bdf8; margin-bottom:15px;">Thanh Toán Đơn Hàng #' + orderId + '</h3>';
+  html += '<p style="color:#cbd5e1">Chuyển khoản số tiền: <b style="color:#facc15; font-size:18px">' + amount.toLocaleString('vi-VN') + ' đ</b></p>';
+  html += '<div class="payment-info"><p>Ngân hàng: <b>Vietcombank</b></p><p>Số tài khoản: <b>0123456789</b></p><p>Chủ tài khoản: <b>VU VAN CHO</b></p><p>Nội dung CK: <b>NAP ' + orderId + '</b></p></div>';
+  html += '<button class="btn-buy" onclick="confirmPayment(' + orderId + ')">Tôi Đã Chuyển Khoản</button>';
+  document.getElementById('modalBody').innerHTML = html;
   document.getElementById('paymentModal').style.display = 'flex';
 }
 
 function payOldOrder(orderId) {
-  let order = userOrders.find(o => o.id === orderId);
+  var order = null;
+  for(var i=0; i<userOrders.length; i++){ if(userOrders[i].id === orderId) order = userOrders[i]; }
   if(order) showPaymentModal(orderId, order.amount);
 }
 
@@ -420,8 +489,8 @@ function closeModal() { document.getElementById('paymentModal').style.display = 
 
 function confirmPayment(orderId) {
   document.getElementById('modalBody').innerHTML = '<h3 style="color:#facc15; margin:20px 0;">Đang kiểm tra giao dịch...</h3>';
-  setTimeout(() => {
-    api('/api/orders/' + orderId + '/pay', { method: 'POST' }).then(paid => {
+  setTimeout(function() {
+    api('/api/orders/' + orderId + '/pay', { method: 'POST' }).then(function(paid) {
       if (paid.error) { alert(paid.error); return; }
       closeModal();
       alert('Thanh toán thành công! Key đã được chuyển vào mục Đơn Hàng Của Tôi.');
@@ -431,27 +500,31 @@ function confirmPayment(orderId) {
 }
 
 function loadProducts() {
-  api('/api/products').then(list => {
-    if (!Array.isArray(list)) { 
-      document.getElementById('products-grid').innerHTML = '<div style="color:#ef4444">Lỗi tải sản phẩm. Vui lòng F5 tải lại trang.</div>';
-      return; 
-    }
-    allProducts = list;
-    let html = '';
-    list.forEach(p => {
-      let minPrice = Math.min(...p.variants.map(v => v.price));
-      let maxPrice = Math.max(...p.variants.map(v => v.price));
-      let priceText = minPrice === maxPrice ? minPrice.toLocaleString('vi-VN') + ' đ' : minPrice.toLocaleString('vi-VN') + ' đ ~ ' + maxPrice.toLocaleString('vi-VN') + ' đ';
-      html += '<div class="card" onclick="showDetail(' + p.id + ')"><img src="' + p.img + '"><h3>' + esc(p.name) + '</h3><div class="price-range">' + priceText + '</div><div class="card-stats"><span class="star">★ ' + p.rating + ' | Đã bán ' + p.sold + '</span><span style="color:#22c55e">⚡ Giao ngay</span></div></div>';
+  var grid = document.getElementById('products-grid');
+  if (!grid) return;
+  
+  fetch('/api/products')
+    .then(function(r) { return r.json(); })
+    .then(function(list) {
+      if (!Array.isArray(list)) {
+        grid.innerHTML = '<div style="color:red">Lỗi tải dữ liệu sản phẩm. Vui lòng tải lại trang.</div>';
+        return;
+      }
+      allProducts = list;
+      var html = '';
+      list.forEach(function(p) {
+        var minPrice = Math.min.apply(null, p.variants.map(function(v){ return v.price; }));
+        var maxPrice = Math.max.apply(null, p.variants.map(function(v){ return v.price; }));
+        var priceText = minPrice === maxPrice ? minPrice.toLocaleString('vi-VN') + ' đ' : minPrice.toLocaleString('vi-VN') + ' đ ~ ' + maxPrice.toLocaleString('vi-VN') + ' đ';
+        
+        html += '<div class="card" onclick="showDetail(' + p.id + ')"><img src="' + p.img + '"><h3>' + esc(p.name) + '</h3><div class="price-range">' + priceText + '</div>';
+        html += '<div class="card-stats"><span class="star">★ ' + p.rating + ' | Đã bán ' + p.sold + '</span><span style="color:#22c55e">⚡ Giao ngay</span></div></div>';
+      });
+      grid.innerHTML = html;
+    })
+    .catch(function() {
+      grid.innerHTML = '<div style="color:red">Lỗi kết nối đến máy chủ.</div>';
     });
-    document.getElementById('products-grid').innerHTML = html;
-  });
-}
-
-// Gọi hàm khởi tạo
-window.onload = function() {
-  updateAuthUI(); 
-  loadProducts();
 }
 </script>
 </body>
