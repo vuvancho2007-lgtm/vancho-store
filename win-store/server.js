@@ -1,5 +1,5 @@
 /* ============================================================
-   VANCHOPREMIUM STORE - Trang Cá Nhân & Quản Lý Đơn Hàng
+   VANCHOPREMIUM STORE - FIXED SYNTAX ERROR
    ============================================================ */
 const http = require('http');
 const fs   = require('fs');
@@ -15,7 +15,6 @@ const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
 const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET;
 const REDIRECT_URI = 'https://vancho-store.onrender.com/auth/google/callback';
 
-/* ---------- 1. DATABASE ---------- */
 let db = { products: [], keys: [], orders: [], nextProduct: 1, nextKey: 1, nextOrder: 1 };
 if (fs.existsSync(DATA_FILE)) {
   try { db = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); } catch (e) {}
@@ -25,9 +24,9 @@ function save() { fs.writeFileSync(DATA_FILE, JSON.stringify(db, null, 2)); }
 if (db.products.length === 0 || !db.products[0].variants) {
   db.products = []; db.keys = []; db.nextProduct = 1; db.nextKey = 1;
   const sampleProducts = [
-    { name: 'Windows 10 Pro', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/Windows_logo_-_2021.svg/200px-Windows_logo_-_2021.svg.png', desc: 'Hệ điều hành Windows 10 Professional bản quyền vĩnh viễn. Hỗ trợ cài đặt từ xa, bảo mật tối ưu.', variants: [{name: '1 Tháng', price: 50000}, {name: '1 Năm', price: 150000}, {name: 'Vĩnh Viễn', price: 250000}] },
-    { name: 'Windows 11 Pro', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/Windows_logo_-_2021.svg/200px-Windows_logo_-_2021.svg.png', desc: 'Giao diện mới, hiệu năng vượt trội, yêu cầu bảo mật TPM 2.0. Kích hoạt trực tuyến 100%.', variants: [{name: '1 Năm', price: 180000}, {name: 'Vĩnh Viễn', price: 300000}] },
-    { name: 'Office 2021 Pro', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8d/Microsoft_Office_Logo_%282019%E2%80%93present%29.svg/200px-Microsoft_Office_Logo_%282019%E2%80%93present%29.svg.png', desc: 'Bộ công cụ văn phòng Word, Excel, PowerPoint. Bản quyền vĩnh viễn, không giới hạn thiết bị.', variants: [{name: 'Vĩnh Viễn', price: 350000}] }
+    { name: 'Windows 10 Pro', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/Windows_logo_-_2021.svg/200px-Windows_logo_-_2021.svg.png', desc: 'Hệ điều hành Windows 10 Professional bản quyền vĩnh viễn.', variants: [{name: '1 Tháng', price: 50000}, {name: '1 Năm', price: 150000}, {name: 'Vĩnh Viễn', price: 250000}] },
+    { name: 'Windows 11 Pro', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/Windows_logo_-_2021.svg/200px-Windows_logo_-_2021.svg.png', desc: 'Giao diện mới, hiệu năng vượt trội, kích hoạt trực tuyến 100%.', variants: [{name: '1 Năm', price: 180000}, {name: 'Vĩnh Viễn', price: 300000}] },
+    { name: 'Office 2021 Pro', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8d/Microsoft_Office_Logo_%282019%E2%80%93present%29.svg/200px-Microsoft_Office_Logo_%282019%E2%80%93present%29.svg.png', desc: 'Bộ công cụ văn phòng Word, Excel, PowerPoint bản quyền.', variants: [{name: 'Vĩnh Viễn', price: 350000}] }
   ];
   sampleProducts.forEach(p => {
     db.products.push({ id: db.nextProduct++, name: p.name, img: p.img, desc: p.desc, variants: p.variants, active: true, sold: Math.floor(Math.random() * 500) + 10, rating: 5.0 });
@@ -38,13 +37,11 @@ if (db.products.length === 0 || !db.products[0].variants) {
   save();
 }
 
-/* ---------- 2. HELPER ---------- */
 function send(res, code, type, body) { res.writeHead(code, { 'Content-Type': type, 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type, x-admin-token', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS' }); res.end(body); }
 function json(res, code, obj) { send(res, code, 'application/json; charset=utf-8', JSON.stringify(obj)); }
 function readBody(req) { return new Promise((resolve, reject) => { let b = ''; req.on('data', c => b += c); req.on('end', () => resolve(b)); req.on('error', reject); }); }
 function url(req) { const u = new URL(req.url, 'http://x'); return { path: u.pathname, query: Object.fromEntries(u.searchParams) }; }
 
-/* ---------- 3. HTML TRANG KHÁCH ---------- */
 const USER_HTML = `<!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -55,16 +52,12 @@ const USER_HTML = `<!DOCTYPE html>
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:system-ui,Arial,sans-serif;background:#0b1120;color:#e5e7eb;min-height:100vh}
   a{text-decoration:none;color:inherit}
-  
-  /* Header & Nav */
   .top-bar { background:#38bdf8; padding:8px 20px; display:flex; justify-content:space-between; font-size:13px; color:#0f172a; font-weight:500; }
   .header { background:#0f172a; padding:15px 20px; display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #1e293b; }
   .logo { font-size:24px; font-weight:bold; color:#38bdf8; cursor:pointer;}
   .search-box { display:flex; flex:1; max-width:500px; margin:0 20px; }
   .search-box input { width:100%; padding:10px; border:none; border-radius:4px 0 0 4px; background:#1e293b; color:white; outline:none;}
   .search-box button { padding:10px 20px; background:#38bdf8; border:none; border-radius:0 4px 4px 0; cursor:pointer; font-weight:bold; color:#020617;}
-  
-  /* User Profile Widget */
   .auth-area { display:flex; align-items:center; gap:10px; }
   .btn-login { background:transparent; color:#38bdf8; border:1px solid #38bdf8; padding:8px 15px; border-radius:6px; cursor:pointer; font-weight:bold; display:flex; align-items:center; gap:8px;}
   .btn-login:hover { background:#1e293b; }
@@ -74,18 +67,13 @@ const USER_HTML = `<!DOCTYPE html>
   .user-details { font-size:13px; line-height:1.2;}
   .user-details b { display:block; color:#f8fafc; }
   .user-details span { color:#22c55e; font-weight:bold; }
-
   .navbar { background:#1e293b; display:flex; justify-content:space-between; align-items:center; padding:0 20px; }
   .nav-links { display:flex; gap:5px; }
   .nav-links a { padding:15px; font-weight:bold; font-size:14px; cursor:pointer;}
   .nav-links a:hover, .nav-links a.active { color:#38bdf8; border-bottom:2px solid #38bdf8;}
-
-  /* Views */
   .container { max-width:1200px; margin:30px auto; padding:0 20px; }
   .section-title { font-size:20px; color:#f8fafc; margin-bottom:20px; }
   .section-title::before { content:'|'; color:#38bdf8; margin-right:8px; font-weight:bold; }
-
-  /* Home Grid */
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:20px}
   .card{background:#111827;border:1px solid #1f2937;border-radius:12px;padding:15px;cursor:pointer; display:flex; flex-direction:column; transition:.2s;}
   .card:hover{border-color:#38bdf8;transform:translateY(-3px);}
@@ -94,8 +82,6 @@ const USER_HTML = `<!DOCTYPE html>
   .price-range{font-size:15px;font-weight:bold;margin-bottom:10px;color:#38bdf8}
   .card-stats { display:flex; justify-content:space-between; font-size:12px; color:#94a3b8; margin-top:auto;}
   .star { color:#facc15; }
-
-  /* Detail View */
   #detail-view { display:none; }
   .breadcrumb { font-size:13px; color:#94a3b8; margin-bottom:20px; }
   .breadcrumb span { color:#38bdf8; cursor:pointer; }
@@ -112,7 +98,6 @@ const USER_HTML = `<!DOCTYPE html>
   .variant-radio { width:18px; height:18px; border-radius:50%; border:2px solid #475569; display:flex; justify-content:center; align-items:center; }
   .variant-item.active .variant-radio { border-color:#38bdf8; }
   .variant-item.active .variant-radio::after { content:''; width:10px; height:10px; background:#38bdf8; border-radius:50%; }
-  
   .checkout-sidebar { background:#111827; border:1px solid #1f2937; border-radius:12px; padding:20px; position:sticky; top:20px;}
   .checkout-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; font-size:14px; color:#cbd5e1;}
   .qty-box { display:flex; border:1px solid #334155; border-radius:6px; overflow:hidden; }
@@ -123,37 +108,26 @@ const USER_HTML = `<!DOCTYPE html>
   .discount-box button { background:#38bdf8; color:#020617; border:none; padding:0 15px; border-radius:6px; font-weight:bold; cursor:pointer;}
   .total-box .price { font-size:24px; color:#ef4444; font-weight:bold; }
   .btn-buy { width:100%; background:#38bdf8; color:#020617; border:none; padding:15px; border-radius:8px; font-size:16px; font-weight:bold; cursor:pointer;}
-
-  /* ======== PROFILE VIEW (Giống ảnh) ======== */
   #profile-view { display:none; }
   .profile-layout { display:grid; grid-template-columns: 280px 1fr; gap:20px; align-items:start; }
-  
-  /* Sidebar */
   .profile-sidebar { background:#111827; border:1px solid #1f2937; border-radius:12px; overflow:hidden;}
   .profile-user { padding:20px; display:flex; align-items:center; gap:15px; border-bottom:1px solid #1f2937;}
   .profile-user .avatar { width:50px; height:50px; font-size:20px; }
   .profile-user-info b { display:block; font-size:16px; color:#f8fafc; margin-bottom:5px;}
   .profile-user-info span { color:#22c55e; font-size:13px; font-weight:bold;}
-  
   .side-menu { padding:10px 0; }
   .menu-group-title { font-size:11px; color:#64748b; padding:10px 20px; font-weight:bold; text-transform:uppercase;}
   .menu-item { padding:12px 20px; display:flex; align-items:center; gap:10px; cursor:pointer; color:#cbd5e1; font-size:14px; transition:0.2s;}
   .menu-item:hover, .menu-item.active { background:#1e293b; color:#38bdf8; border-left:3px solid #38bdf8;}
   .btn-logout-sidebar { margin:20px; display:block; text-align:center; padding:10px; background:rgba(239,68,68,0.1); color:#ef4444; border:1px solid #ef4444; border-radius:8px; cursor:pointer; font-weight:bold;}
-  
-  /* Profile Content */
   .profile-content { background:#111827; border:1px solid #1f2937; border-radius:12px; padding:25px; min-height:500px;}
   .content-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:25px; border-bottom:1px solid #1f2937; padding-bottom:15px;}
   .content-header h2 { font-size:20px; color:#f8fafc; display:flex; align-items:center; gap:10px;}
-  
-  /* Order Tabs */
   .order-tabs { display:flex; background:#0f172a; border-radius:8px; border:1px solid #1f2937; overflow:hidden; margin-bottom:20px;}
   .order-tab { padding:12px 20px; cursor:pointer; font-size:14px; font-weight:bold; color:#94a3b8; flex:1; text-align:center; border-right:1px solid #1f2937;}
   .order-tab:last-child { border-right:none; }
   .order-tab.active { background:#38bdf8; color:#020617; }
   .order-tab span { background:rgba(0,0,0,0.2); padding:2px 8px; border-radius:10px; font-size:12px; margin-left:5px;}
-
-  /* Order List */
   .order-card { border:1px solid #1f2937; border-radius:8px; margin-bottom:15px; overflow:hidden;}
   .order-card-header { background:#1e293b; padding:12px 15px; display:flex; justify-content:space-between; align-items:center; font-size:14px; border-bottom:1px solid #334155;}
   .order-card-body { padding:15px; display:flex; justify-content:space-between; align-items:center;}
@@ -162,12 +136,10 @@ const USER_HTML = `<!DOCTYPE html>
   .order-product-info h4 { font-size:15px; color:#f8fafc; margin-bottom:5px;}
   .order-product-info p { font-size:13px; color:#94a3b8;}
   .order-key-box { background:#064e3b; color:#22c55e; padding:10px 15px; border-radius:6px; font-family:monospace; font-weight:bold; font-size:15px; border:1px dashed #22c55e; margin-top:10px; display:inline-block;}
-  
   .empty-state { text-align:center; padding:50px 20px; }
   .empty-state .icon { font-size:50px; color:#334155; margin-bottom:15px;}
   .empty-state h3 { font-size:18px; color:#f8fafc; margin-bottom:10px;}
   .empty-state p { color:#94a3b8; font-size:14px; margin-bottom:20px;}
-  
   .modal { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:1000; justify-content:center; align-items:center; }
   .modal-content { background:#111827; padding:30px; border-radius:12px; width:90%; max-width:450px; border:1px solid #38bdf8; text-align:center; position:relative;}
   .payment-info { background:#1e293b; padding:15px; border-radius:8px; text-align:left; margin:15px 0; border: 1px solid #334155;}
@@ -177,13 +149,11 @@ const USER_HTML = `<!DOCTYPE html>
 </head>
 <body>
   <div class="top-bar"><div>Chính sách | FAQ | Liên Hệ</div><div>Tiếng Việt | VND</div></div>
-  
   <header class="header">
     <div class="logo" onclick="showHome()">VANCHO PREMIUM</div>
     <div class="search-box"><input type="text" placeholder="Tìm kiếm sản phẩm..." /><button>🔍</button></div>
     <div id="auth-area" class="auth-area"></div>
   </header>
-  
   <nav class="navbar">
     <div class="nav-links">
       <a id="nav-home" class="active" onclick="showHome()">Sản phẩm</a>
@@ -192,13 +162,11 @@ const USER_HTML = `<!DOCTYPE html>
   </nav>
 
   <div class="container">
-    <!-- VIEW 1: TRANG CHỦ -->
     <div id="home-view">
       <h2 class="section-title">Tất Cả Sản Phẩm</h2>
       <div id="products-grid" class="grid"></div>
     </div>
 
-    <!-- VIEW 2: CHI TIẾT SẢN PHẨM -->
     <div id="detail-view">
       <div class="breadcrumb"><span onclick="showHome()">Trang chủ</span> › <span onclick="showHome()">Sản phẩm</span> › <span id="bc-name"></span></div>
       <div class="product-layout">
@@ -220,7 +188,6 @@ const USER_HTML = `<!DOCTYPE html>
             <div id="variant-list" class="variant-grid"></div>
           </div>
         </div>
-
         <div class="checkout-sidebar">
           <div class="checkout-row">
             <span>Số lượng</span>
@@ -239,10 +206,8 @@ const USER_HTML = `<!DOCTYPE html>
       </div>
     </div>
 
-    <!-- VIEW 3: TRANG CÁ NHÂN (PROFILE) -->
     <div id="profile-view">
       <div class="profile-layout">
-        <!-- Sidebar -->
         <div class="profile-sidebar">
           <div class="profile-user">
             <div class="avatar" id="profile-avatar">V</div>
@@ -260,23 +225,17 @@ const USER_HTML = `<!DOCTYPE html>
           </div>
           <div class="btn-logout-sidebar" onclick="logout()">Đăng xuất</div>
         </div>
-
-        <!-- Content Area -->
-        <div class="profile-content" id="profile-content-area">
-          <!-- Sẽ được render bởi JS -->
-        </div>
+        <div class="profile-content" id="profile-content-area"></div>
       </div>
     </div>
   </div>
 
-  <!-- MODAL THANH TOÁN -->
   <div id="paymentModal" class="modal">
     <div class="modal-content">
       <span style="position:absolute; top:15px; right:20px; font-size:24px; cursor:pointer;" onclick="closeModal()">&times;</span>
       <div id="modalBody"></div>
     </div>
   </div>
-
   <a href="https://zalo.me/0383861615" target="_blank" class="zalo-float">Zalo</a>
 
 <script>
@@ -286,7 +245,7 @@ let currentProduct = null;
 let selectedVariantIdx = 0;
 let currentQty = 1;
 let discountPercent = 0;
-let userOrders = []; // Lưu trữ đơn hàng
+let userOrders = [];
 
 const urlParams = new URLSearchParams(window.location.search);
 if (urlParams.has('login_email')) {
@@ -298,30 +257,14 @@ if (urlParams.has('login_email')) {
 function api(url, opts) { opts = opts || {}; opts.headers = { 'Content-Type': 'application/json' }; return fetch(url, opts).then(r => r.json()); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
-// ================= QUẢN LÝ AUTH & VIEW =================
-function logout() { 
-  currentUserEmail = null; 
-  localStorage.removeItem('user_email'); 
-  updateAuthUI(); 
-  showHome(); 
-}
+function logout() { currentUserEmail = null; localStorage.removeItem('user_email'); updateAuthUI(); showHome(); }
 
 function updateAuthUI() {
   const authArea = document.getElementById('auth-area');
   if (currentUserEmail) {
     let initial = currentUserEmail.charAt(0).toUpperCase();
     let shortName = currentUserEmail.split('@')[0];
-    // Widget hiển thị ở góc phải
-    authArea.innerHTML = \`
-      <div class="user-widget" onclick="showProfile('orders')">
-        <div class="avatar">\${initial}</div>
-        <div class="user-details">
-          <b>\${esc(shortName)}</b>
-          <span>0 đ</span>
-        </div>
-      </div>
-    \`;
-    // Update sidebar
+    authArea.innerHTML = '<div class="user-widget" onclick="showProfile(\'orders\')"><div class="avatar">' + initial + '</div><div class="user-details"><b>' + esc(shortName) + '</b><span>0 đ</span></div></div>';
     document.getElementById('profile-avatar').innerText = initial;
     document.getElementById('profile-name').innerText = shortName;
   } else {
@@ -343,11 +286,11 @@ function showHome() {
   loadProducts();
 }
 
-function showProfile(tab = 'orders') {
+function showProfile(tab) {
   if (!currentUserEmail) { alert('Vui lòng đăng nhập để xem thông tin!'); return; }
   hideAllViews();
   document.getElementById('profile-view').style.display = 'block';
-  switchProfileTab(tab);
+  switchProfileTab(tab || 'orders');
 }
 
 function switchProfileTab(tab) {
@@ -357,45 +300,16 @@ function switchProfileTab(tab) {
     fetchAndRenderOrders();
   } else {
     document.querySelectorAll('.menu-item')[0].classList.add('active');
-    document.getElementById('profile-content-area').innerHTML = \`
-      <div class="content-header"><h2>👤 Thông tin cá nhân</h2></div>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">
-        <div style="background:#1e293b; padding:15px; border-radius:8px; border:1px solid #334155;">
-          <span style="color:#94a3b8; font-size:13px;">Tên đăng nhập</span>
-          <div style="font-size:16px; color:#f8fafc; font-weight:bold; margin-top:5px;">\${esc(currentUserEmail.split('@')[0])}</div>
-        </div>
-        <div style="background:#1e293b; padding:15px; border-radius:8px; border:1px solid #334155;">
-          <span style="color:#94a3b8; font-size:13px;">Địa chỉ Email</span>
-          <div style="font-size:16px; color:#f8fafc; font-weight:bold; margin-top:5px;">\${esc(currentUserEmail)}</div>
-        </div>
-      </div>
-    \`;
+    document.getElementById('profile-content-area').innerHTML = '<div class="content-header"><h2>👤 Thông tin cá nhân</h2></div><div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;"><div style="background:#1e293b; padding:15px; border-radius:8px; border:1px solid #334155;"><span style="color:#94a3b8; font-size:13px;">Tên đăng nhập</span><div style="font-size:16px; color:#f8fafc; font-weight:bold; margin-top:5px;">' + esc(currentUserEmail.split('@')[0]) + '</div></div><div style="background:#1e293b; padding:15px; border-radius:8px; border:1px solid #334155;"><span style="color:#94a3b8; font-size:13px;">Địa chỉ Email</span><div style="font-size:16px; color:#f8fafc; font-weight:bold; margin-top:5px;">' + esc(currentUserEmail) + '</div></div></div>';
   }
 }
 
-// ================= XỬ LÝ ĐƠN HÀNG (Giống ảnh) =================
 async function fetchAndRenderOrders() {
   document.getElementById('profile-content-area').innerHTML = '<div style="text-align:center; padding:50px; color:#94a3b8;">Đang tải đơn hàng...</div>';
-  
   userOrders = await api('/api/orders?email=' + encodeURIComponent(currentUserEmail));
-  
   let pendingCount = userOrders.filter(o => o.status === 'pending').length;
   let paidCount = userOrders.filter(o => o.status === 'paid').length;
-
-  let html = \`
-    <div class="content-header">
-      <h2>📄 Đơn hàng của tôi</h2>
-      <div style="font-size:14px; color:#94a3b8;">Tổng cộng <b>\${userOrders.length}</b> đơn hàng</div>
-    </div>
-    
-    <div class="order-tabs">
-      <div class="order-tab active" onclick="filterOrders('all', this)">Tất cả <span>\${userOrders.length}</span></div>
-      <div class="order-tab" onclick="filterOrders('pending', this)">Chờ xử lý <span>\${pendingCount}</span></div>
-      <div class="order-tab" onclick="filterOrders('paid', this)">Hoàn thành <span>\${paidCount}</span></div>
-    </div>
-    <div id="orders-list-container"></div>
-  \`;
-  
+  let html = '<div class="content-header"><h2>📄 Đơn hàng của tôi</h2><div style="font-size:14px; color:#94a3b8;">Tổng cộng <b>' + userOrders.length + '</b> đơn hàng</div></div><div class="order-tabs"><div class="order-tab active" onclick="filterOrders(\'all\', this)">Tất cả <span>' + userOrders.length + '</span></div><div class="order-tab" onclick="filterOrders(\'pending\', this)">Chờ xử lý <span>' + pendingCount + '</span></div><div class="order-tab" onclick="filterOrders(\'paid\', this)">Hoàn thành <span>' + paidCount + '</span></div></div><div id="orders-list-container"></div>';
   document.getElementById('profile-content-area').innerHTML = html;
   renderOrdersList('all');
 }
@@ -409,65 +323,29 @@ function filterOrders(status, el) {
 function renderOrdersList(statusFilter) {
   let filtered = userOrders;
   if (statusFilter !== 'all') filtered = userOrders.filter(o => o.status === statusFilter);
-  
   let container = document.getElementById('orders-list-container');
-  
   if (filtered.length === 0) {
-    container.innerHTML = \`
-      <div class="empty-state">
-        <div class="icon">📦</div>
-        <h3>Chưa có đơn hàng nào</h3>
-        <p>Bạn chưa có đơn hàng nào. Hãy khám phá sản phẩm của chúng tôi!</p>
-        <button class="btn-buy" style="width:200px; margin:0 auto;" onclick="showHome()">🛒 Mua sắm ngay</button>
-      </div>
-    \`;
+    container.innerHTML = '<div class="empty-state"><div class="icon">📦</div><h3>Chưa có đơn hàng nào</h3><p>Bạn chưa có đơn hàng nào. Hãy khám phá sản phẩm của chúng tôi!</p><button class="btn-buy" style="width:200px; margin:0 auto;" onclick="showHome()">🛒 Mua sắm ngay</button></div>';
     return;
   }
-  
   let html = '';
   filtered.forEach(o => {
     let statusText = o.status === 'paid' ? '<span style="color:#22c55e">Hoàn thành</span>' : '<span style="color:#facc15">Chờ xử lý</span>';
     let prodImg = allProducts.find(p => p.name === o.product_name)?.img || '';
-    
-    // Nếu đã thanh toán (có key), hiện box chứa key
-    let keyHtml = o.key ? \`<div class="order-key-box">KEY: \${esc(o.key)}</div>\` : '<div style="color:#facc15; font-size:13px; margin-top:5px;">Đang chờ thanh toán...</div>';
-    
-    html += \`
-      <div class="order-card">
-        <div class="order-card-header">
-          <div>Mã đơn: <b>#\${o.id}</b> - <span style="color:#94a3b8; font-size:12px;">\${new Date(o.created_at).toLocaleString('vi-VN')}</span></div>
-          <div>\${statusText}</div>
-        </div>
-        <div class="order-card-body">
-          <div class="order-product">
-            <img src="\${prodImg}">
-            <div class="order-product-info">
-              <h4>\${esc(o.product_name)}</h4>
-              <p>Số tiền: <b style="color:#ef4444">\${o.amount.toLocaleString('vi-VN')} đ</b></p>
-              \${keyHtml}
-            </div>
-          </div>
-          <div>
-            \${o.status === 'pending' ? \`<button class="btn-buy" style="padding:10px 20px; font-size:14px;" onclick="payOldOrder(\${o.id})">Thanh toán</button>\` : ''}
-          </div>
-        </div>
-      </div>
-    \`;
+    let keyHtml = o.key ? '<div class="order-key-box">KEY: ' + esc(o.key) + '</div>' : '<div style="color:#facc15; font-size:13px; margin-top:5px;">Đang chờ thanh toán...</div>';
+    html += '<div class="order-card"><div class="order-card-header"><div>Mã đơn: <b>#' + o.id + '</b> - <span style="color:#94a3b8; font-size:12px;">' + new Date(o.created_at).toLocaleString('vi-VN') + '</span></div><div>' + statusText + '</div></div><div class="order-card-body"><div class="order-product"><img src="' + prodImg + '"><div class="order-product-info"><h4>' + esc(o.product_name) + '</h4><p>Số tiền: <b style="color:#ef4444">' + o.amount.toLocaleString('vi-VN') + ' đ</b></p>' + keyHtml + '</div></div><div>' + (o.status === 'pending' ? '<button class="btn-buy" style="padding:10px 20px; font-size:14px;" onclick="payOldOrder(' + o.id + ')">Thanh toán</button>' : '') + '</div></div></div>';
   });
   container.innerHTML = html;
 }
 
-// ================= LUỒNG MUA HÀNG =================
 function showDetail(productId) {
   currentProduct = allProducts.find(p => p.id === productId);
   if (!currentProduct) return;
-  
   hideAllViews();
   document.getElementById('detail-view').style.display = 'block';
   selectedVariantIdx = 0; currentQty = 1; discountPercent = 0;
   document.getElementById('discount-code').value = '';
   document.getElementById('discount-row').style.display = 'none';
-  
   document.getElementById('bc-name').innerText = currentProduct.name;
   document.getElementById('detail-img').src = currentProduct.img;
   document.getElementById('detail-name').innerText = currentProduct.name;
@@ -475,10 +353,9 @@ function showDetail(productId) {
   document.getElementById('detail-sold').innerText = currentProduct.sold;
   document.getElementById('detail-stock').innerText = currentProduct.stock;
   document.getElementById('qty-input').value = currentQty;
-
   let vHtml = '';
   currentProduct.variants.forEach((v, idx) => {
-    vHtml += \`<div class="variant-item \${idx === 0 ? 'active' : ''}" onclick="selectVariant(\${idx})"><div class="variant-radio"></div><div style="flex:1;"><b style="display:block; color:#f8fafc;">\${v.name}</b><span style="color:#22c55e; font-size:13px; font-weight:bold;">\${v.price.toLocaleString('vi-VN')} đ</span></div></div>\`;
+    vHtml += '<div class="variant-item ' + (idx === 0 ? 'active' : '') + '" onclick="selectVariant(' + idx + ')"><div class="variant-radio"></div><div style="flex:1;"><b style="display:block; color:#f8fafc;">' + v.name + '</b><span style="color:#22c55e; font-size:13px; font-weight:bold;">' + v.price.toLocaleString('vi-VN') + ' đ</span></div></div>';
   });
   document.getElementById('variant-list').innerHTML = vHtml;
   updatePrice();
@@ -518,7 +395,6 @@ function processCheckout() {
   if (!currentUserEmail) { alert('Vui lòng đăng nhập trước!'); return; }
   let total = currentProduct.variants[selectedVariantIdx].price * currentQty;
   if (discountPercent > 0) total = total * (1 - discountPercent/100);
-
   api('/api/orders', { method: 'POST', body: JSON.stringify({ email: currentUserEmail, product_id: currentProduct.id, amount: total, qty: currentQty }) })
     .then(order => {
       if (order.error) { alert(order.error); return; }
@@ -527,17 +403,7 @@ function processCheckout() {
 }
 
 function showPaymentModal(orderId, amount) {
-  document.getElementById('modalBody').innerHTML = \`
-    <h3 style="color:#38bdf8; margin-bottom:15px;">Thanh Toán Đơn Hàng #\${orderId}</h3>
-    <p style="color:#cbd5e1">Chuyển khoản số tiền: <b style="color:#facc15; font-size:18px">\${amount.toLocaleString('vi-VN')} đ</b></p>
-    <div class="payment-info">
-      <p>Ngân hàng: <b>Vietcombank</b></p>
-      <p>Số tài khoản: <b>0123456789</b></p>
-      <p>Chủ tài khoản: <b>VU VAN CHO</b></p>
-      <p>Nội dung CK: <b>NAP \${orderId}</b></p>
-    </div>
-    <button class="btn-buy" onclick="confirmPayment(\${orderId})">Tôi Đã Chuyển Khoản</button>
-  \`;
+  document.getElementById('modalBody').innerHTML = '<h3 style="color:#38bdf8; margin-bottom:15px;">Thanh Toán Đơn Hàng #' + orderId + '</h3><p style="color:#cbd5e1">Chuyển khoản số tiền: <b style="color:#facc15; font-size:18px">' + amount.toLocaleString('vi-VN') + ' đ</b></p><div class="payment-info"><p>Ngân hàng: <b>Vietcombank</b></p><p>Số tài khoản: <b>0123456789</b></p><p>Chủ tài khoản: <b>VU VAN CHO</b></p><p>Nội dung CK: <b>NAP ' + orderId + '</b></p></div><button class="btn-buy" onclick="confirmPayment(' + orderId + ')">Tôi Đã Chuyển Khoản</button>';
   document.getElementById('paymentModal').style.display = 'flex';
 }
 
@@ -555,13 +421,11 @@ function confirmPayment(orderId) {
       if (paid.error) { alert(paid.error); return; }
       closeModal();
       alert('Thanh toán thành công! Key đã được chuyển vào mục Đơn Hàng Của Tôi.');
-      // Tự động chuyển về trang cá nhân -> tab đơn hàng
       showProfile('orders');
     });
   }, 1500);
 }
 
-// Tải danh sách sản phẩm trang chủ
 function loadProducts() {
   api('/api/products').then(list => {
     allProducts = list;
@@ -570,20 +434,18 @@ function loadProducts() {
       let minPrice = Math.min(...p.variants.map(v => v.price));
       let maxPrice = Math.max(...p.variants.map(v => v.price));
       let priceText = minPrice === maxPrice ? minPrice.toLocaleString('vi-VN') + ' đ' : minPrice.toLocaleString('vi-VN') + ' đ ~ ' + maxPrice.toLocaleString('vi-VN') + ' đ';
-      html += \`<div class="card" onclick="showDetail(\${p.id})"><img src="\${p.img}"><h3>\${esc(p.name)}</h3><div class="price-range">\${priceText}</div><div class="card-stats"><span class="star">★ \${p.rating} | Đã bán \${p.sold}</span><span style="color:#22c55e">⚡ Giao ngay</span></div></div>\`;
+      html += '<div class="card" onclick="showDetail(' + p.id + ')"><img src="' + p.img + '"><h3>' + esc(p.name) + '</h3><div class="price-range">' + priceText + '</div><div class="card-stats"><span class="star">★ ' + p.rating + ' | Đã bán ' + p.sold + '</span><span style="color:#22c55e">⚡ Giao ngay</span></div></div>';
     });
     document.getElementById('products-grid').innerHTML = html;
   });
 }
 
-// Khởi chạy
 updateAuthUI(); loadProducts();
 </script>
 </body>
-</html>\`;
+</html>`;
 
-/* ---------- 4. HTML TRANG ADMIN (Giữ nguyên) ---------- */
-const ADMIN_HTML = \`<!DOCTYPE html>
+const ADMIN_HTML = `<!DOCTYPE html>
 <html lang="vi"><head><meta charset="UTF-8" /><title>Admin</title>
 <style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:system-ui;background:#0f172a;color:#e5e7eb;padding:20px}.wrap{max-width:1100px;margin:0 auto}h1{color:#38bdf8;margin-bottom:20px}h2{color:#38bdf8;font-size:18px;margin:22px 0 10px}input,textarea{width:100%;padding:9px;border-radius:8px;border:1px solid #334155;background:#020617;color:#e5e7eb;font-size:14px;margin-bottom:8px}button{background:#38bdf8;color:#020617;font-weight:bold;border:0;padding:9px 16px;border-radius:8px;cursor:pointer;margin:4px}table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px;background:#111827;border-radius:10px;overflow:hidden}th,td{border-bottom:1px solid #1f2937;padding:8px;text-align:left}th{background:#020617;color:#38bdf8}.key{font-family:monospace;color:#22c55e}.panel{background:#111827;border:1px solid #1f2937;border-radius:12px;padding:16px;margin-bottom:16px}</style>
 </head><body><div class="wrap"><h1>Admin - VanChoPremium Store</h1>
@@ -597,15 +459,13 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){retur
 function addKeys(){var p=Number(document.getElementById('pid').value);var k=document.getElementById('keys').value.split('\\n').map(s=>s.trim()).filter(Boolean);fetch('/api/admin/keys',{method:'POST',headers:h(),body:JSON.stringify({product_id:p,keys:k})}).then(r=>r.json()).then(r=>alert(r.error?r.error:'Đã thêm '+r.inserted+' key'))}
 function loadKeys(){fetch('/api/admin/keys',{headers:h()}).then(r=>r.json()).then(r=>{if(r.error)return alert(r.error);var html='<table><tr><th>ID</th><th>Sản phẩm</th><th>Key</th><th>Trạng thái</th><th>Order</th></tr>';r.forEach(k=>{html+='<tr><td>'+k.id+'</td><td>'+esc(k.product_name)+'</td><td class="key">'+esc(k.code)+'</td><td>'+k.status+'</td><td>'+(k.order_id||'')+'</td></tr>'});html+='</table>';document.getElementById('keysBox').innerHTML=html})}
 function loadOrders(){fetch('/api/admin/orders',{headers:h()}).then(r=>r.json()).then(r=>{if(r.error)return alert(r.error);var html='<table><tr><th>ID</th><th>Email</th><th>Sản phẩm</th><th>Tiền</th><th>Trạng thái</th><th>Key</th></tr>';r.forEach(o=>{html+='<tr><td>'+o.id+'</td><td>'+esc(o.email)+'</td><td>'+esc(o.product_name)+'</td><td>'+o.amount+'</td><td>'+o.status+'</td><td class="key">'+esc(o.key||'')+'</td></tr>'});html+='</table>';document.getElementById('ordersBox').innerHTML=html})}
-</script></body></html>\`;
+</script></body></html>`;
 
-/* ---------- 5. ROUTER ---------- */
 const server = http.createServer(async (req, res) => {
   const { path: p, query } = url(req);
   const m = req.method;
   if (m === 'OPTIONS') return send(res, 204, 'text/plain', '');
 
-  // Google Auth
   if (p === '/auth/google') {
     const authUrl = 'https://accounts.google.com/o/oauth2/v2/auth?' + querystring.stringify({ client_id: GOOGLE_CLIENT_ID, redirect_uri: REDIRECT_URI, response_type: 'code', scope: 'email profile', access_type: 'online' });
     res.writeHead(302, { Location: authUrl }); return res.end();
@@ -623,11 +483,9 @@ const server = http.createServer(async (req, res) => {
     } catch (error) { return send(res, 500, 'text/plain', 'Lỗi: ' + error.message); }
   }
 
-  // APIs
   if (p === '/api/products' && m === 'GET') {
     return json(res, 200, db.products.filter(x => x.active).map(x => ({ id: x.id, name: x.name, img: x.img, desc: x.desc, variants: x.variants, sold: x.sold, rating: x.rating, stock: db.keys.filter(k => k.product_id === x.id && k.status === 'available').length })));
   }
-  
   if (p === '/api/orders' && m === 'POST') {
     let body = {}; try { body = JSON.parse(await readBody(req) || '{}'); } catch (e) {}
     const email = (body.email || '').trim(); const pid = Number(body.product_id);
@@ -639,7 +497,6 @@ const server = http.createServer(async (req, res) => {
     const order = { id: db.nextOrder++, email, product_id: pid, amount: amount, status: 'pending', key: null, created_at: new Date().toISOString() };
     db.orders.push(order); save(); return json(res, 200, { order_id: order.id, amount: order.amount, status: 'pending' });
   }
-  
   const payMatch = p.match(/^\/api\/orders\/(\d+)\/pay$/);
   if (payMatch && m === 'POST') {
     const id = Number(payMatch[1]); const order = db.orders.find(o => o.id === id);
@@ -649,12 +506,10 @@ const server = http.createServer(async (req, res) => {
     key.status = 'sold'; key.order_id = id; order.status = 'paid'; order.key = key.code; save();
     return json(res, 200, { status: 'paid', key_code: key.code });
   }
-  
   if (p === '/api/orders' && m === 'GET') {
     const email = query.email; if (!email) return json(res, 400, { error: 'Thiếu email' });
     return json(res, 200, db.orders.filter(o => o.email === email).sort((a, b) => b.id - a.id).map(o => { const prod = db.products.find(x => x.id === o.product_id); return { ...o, product_name: prod ? prod.name : '' }; }));
   }
-  
   if (p.startsWith('/api/admin/')) {
     if (req.headers['x-admin-token'] !== ADMIN_TOKEN) return json(res, 401, { error: 'Sai token admin' });
     if (p === '/api/admin/keys' && m === 'GET') return json(res, 200, db.keys.slice().sort((a, b) => b.id - a.id).slice(0, 500).map(k => { const prod = db.products.find(x => x.id === k.product_id); return { ...k, product_name: prod ? prod.name : '' }; }));
