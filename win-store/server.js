@@ -18,7 +18,6 @@ if (fs.existsSync(DATA_FILE)) {
 }
 function save() { fs.writeFileSync(DATA_FILE, JSON.stringify(db, null, 2)); }
 
-// Tự động tạo dữ liệu mẫu nếu chưa có
 if (!db.products || db.products.length === 0 || !db.products[0].variants) {
   db.products = []; db.keys = []; db.orders = []; db.nextProduct = 1; db.nextKey = 1;
   const sampleProducts = [
@@ -40,7 +39,6 @@ function json(res, code, obj) { send(res, code, 'application/json; charset=utf-8
 function readBody(req) { return new Promise((resolve) => { let b = ''; req.on('data', c => b += c); req.on('end', () => resolve(b)); }); }
 function url(req) { const u = new URL(req.url, 'http://x'); return { path: u.pathname, query: Object.fromEntries(u.searchParams) }; }
 
-// Render HTML trực tiếp từ Server (Siêu tốc, không sợ lỗi API)
 const PRODUCTS_HTML = db.products.filter(x => x.active).map(p => {
   let minPrice = Math.min(...p.variants.map(v => v.price));
   let maxPrice = Math.max(...p.variants.map(v => v.price));
@@ -66,12 +64,9 @@ const USER_HTML = `<!DOCTYPE html>
   .top-bar { background:#38bdf8; padding:8px 20px; display:flex; justify-content:space-between; font-size:13px; color:#0f172a; font-weight:500; }
   .header { background:#0f172a; padding:15px 20px; display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #1e293b; }
   .logo { font-size:24px; font-weight:bold; color:#38bdf8; cursor:pointer;}
-  .search-box { display:flex; flex:1; max-width:500px; margin:0 20px; }
-  .search-box input { width:100%; padding:10px; border:none; border-radius:4px 0 0 4px; background:#1e293b; color:white; outline:none;}
-  .search-box button { padding:10px 20px; background:#38bdf8; border:none; border-radius:0 4px 4px 0; cursor:pointer; font-weight:bold; color:#020617;}
   .auth-area { display:flex; align-items:center; gap:10px; }
   .btn-login { background:transparent; color:#38bdf8; border:1px solid #38bdf8; padding:8px 15px; border-radius:6px; cursor:pointer; font-weight:bold; display:flex; align-items:center; gap:8px;}
-  .btn-login:hover { background:#1e293b; }
+  .btn-test { background:transparent; color:#facc15; border:1px solid #facc15; padding:8px 15px; border-radius:6px; cursor:pointer; font-weight:bold; }
   .user-widget { display:flex; align-items:center; gap:10px; cursor:pointer; padding:5px 10px; border-radius:8px;}
   .avatar { width:36px; height:36px; background:#38bdf8; color:#020617; border-radius:50%; display:flex; justify-content:center; align-items:center; font-weight:bold; }
   .user-details { font-size:13px; line-height:1.2;}
@@ -131,10 +126,9 @@ const USER_HTML = `<!DOCTYPE html>
   <div class="top-bar"><div>Chính sách | FAQ | Liên Hệ</div><div>Tiếng Việt | VND</div></div>
   <header class="header">
     <div class="logo" onclick="showHome()">VANCHO PREMIUM</div>
-    <div class="search-box"><input type="text" placeholder="Tìm kiếm sản phẩm..." /><button>🔍</button></div>
-    <!-- Nút đăng nhập mặc định luôn hiển thị -->
     <div id="auth-area" class="auth-area">
       <a href="/auth/google" class="btn-login"><img src="https://upload.wikimedia.org/wikipedia/commons/5/53/Google_%22G%22_Logo.svg" width="16"> Đăng nhập Gmail</a>
+      <button onclick="testLogin()" class="btn-test">Test Login</button>
     </div>
   </header>
   <nav class="navbar">
@@ -147,7 +141,6 @@ const USER_HTML = `<!DOCTYPE html>
   <div class="container">
     <div id="home-view">
       <h2 class="section-title">Tất Cả Sản Phẩm</h2>
-      <!-- Sản phẩm được render sẵn từ Server -->
       <div id="products-grid" class="grid">${PRODUCTS_HTML}</div>
     </div>
 
@@ -213,9 +206,7 @@ const USER_HTML = `<!DOCTYPE html>
   <a href="https://zalo.me/0383861615" target="_blank" class="zalo-float">Zalo</a>
 
 <script>
-// Dữ liệu sản phẩm được nhúng trực tiếp từ Server (Không cần gọi API)
 var allProducts = ${ALL_PRODUCTS_JSON};
-
 var currentUserEmail = localStorage.getItem('user_email') || null;
 var currentProduct = null;
 var selectedVariantIdx = 0;
@@ -223,7 +214,6 @@ var currentQty = 1;
 var discountPercent = 0;
 var userOrders = [];
 
-// Khởi chạy
 window.onload = function() {
   var urlParams = new URLSearchParams(window.location.search);
   if (urlParams.has('login_email')) {
@@ -233,6 +223,14 @@ window.onload = function() {
   }
   updateAuthUI(); 
 };
+
+// Hàm đăng nhập test (dùng khi Google bị lỗi)
+function testLogin() {
+  currentUserEmail = 'test@gmail.com';
+  localStorage.setItem('user_email', currentUserEmail);
+  updateAuthUI();
+  alert('Đã đăng nhập bằng tài khoản TEST. Bây giờ bạn có thể mua hàng!');
+}
 
 function updateAuthUI() {
   var authArea = document.getElementById('auth-area');
@@ -245,13 +243,16 @@ function updateAuthUI() {
     authArea.innerHTML = html;
     document.getElementById('profile-avatar').innerText = initial;
     document.getElementById('profile-name').innerText = shortName;
+  } else {
+    authArea.innerHTML = '<a href="/auth/google" class="btn-login"><img src="https://upload.wikimedia.org/wikipedia/commons/5/53/Google_%22G%22_Logo.svg" width="16"> Đăng nhập Gmail</a><button onclick="testLogin()" class="btn-test">Test Login</button>';
   }
 }
 
 function logout() { 
   currentUserEmail = null; 
   localStorage.removeItem('user_email'); 
-  location.reload(); 
+  updateAuthUI();
+  showHome();
 }
 
 function hideAllViews() {
@@ -273,6 +274,7 @@ function showProfile(tab) {
 }
 
 function showDetail(productId) {
+  productId = Number(productId);
   for(var i=0; i<allProducts.length; i++){
     if(allProducts[i].id === productId) { currentProduct = allProducts[i]; break; }
   }
@@ -395,6 +397,7 @@ function fetchAndRenderOrders() {
 </body>
 </html>`;
 
+// ... (Phần ADMIN_HTML và ROUTER giữ nguyên như cũ) ...
 const ADMIN_HTML = `<!DOCTYPE html>
 <html lang="vi"><head><meta charset="UTF-8" /><title>Admin</title>
 <style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:system-ui;background:#0f172a;color:#e5e7eb;padding:20px}.wrap{max-width:1100px;margin:0 auto}h1{color:#38bdf8;margin-bottom:20px}h2{color:#38bdf8;font-size:18px;margin:22px 0 10px}input,textarea{width:100%;padding:9px;border-radius:8px;border:1px solid #334155;background:#020617;color:#e5e7eb;font-size:14px;margin-bottom:8px}button{background:#38bdf8;color:#020617;font-weight:bold;border:0;padding:9px 16px;border-radius:8px;cursor:pointer;margin:4px}table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px;background:#111827;border-radius:10px;overflow:hidden}th,td{border-bottom:1px solid #1f2937;padding:8px;text-align:left}th{background:#020617;color:#38bdf8}.key{font-family:monospace;color:#22c55e}.panel{background:#111827;border:1px solid #1f2937;border-radius:12px;padding:16px;margin-bottom:16px}</style>
