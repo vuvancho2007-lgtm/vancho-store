@@ -1,5 +1,5 @@
 /* ============================================================
-   VANCHOPREMIUM STORE - BẢN HOÀN THIỆN (CHỐNG LỖI DỮ LIỆU)
+   VANCHOPREMIUM STORE - FIXED JAVASCRIPT SYNTAX
    ============================================================ */
 const http = require('http');
 const fs   = require('fs');
@@ -20,11 +20,10 @@ if (fs.existsSync(DATA_FILE)) {
   try { 
     const parsed = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
     if (parsed && typeof parsed === 'object') db = { ...db, ...parsed };
-  } catch (e) { console.log("File data.json lỗi, tự động tạo mới."); }
+  } catch (e) { console.log("File data.json loi, tu dong tao moi."); }
 }
 function save() { fs.writeFileSync(DATA_FILE, JSON.stringify(db, null, 2)); }
 
-// Khởi tạo dữ liệu mẫu nếu trống
 if (!Array.isArray(db.products) || db.products.length === 0 || !db.products[0].variants) {
   db.products = []; db.keys = []; db.orders = []; db.nextProduct = 1; db.nextKey = 1;
   const sampleProducts = [
@@ -449,7 +448,11 @@ function loadProducts() {
   });
 }
 
-updateAuthUI(); loadProducts();
+// Gọi hàm khởi tạo
+window.onload = function() {
+  updateAuthUI(); 
+  loadProducts();
+}
 </script>
 </body>
 </html>`;
@@ -555,4 +558,4 @@ const server = http.createServer(async (req, res) => {
   send(res, 404, 'text/plain', 'Not found');
 });
 
-server.listen(PORT, () => { console.log('VanChoPremium Store đã chạy!'); });
+server.listen(PORT, () => { console.log('VanChoPremium Store da chay!'); });
