@@ -21,9 +21,9 @@ function save() { fs.writeFileSync(DATA_FILE, JSON.stringify(db, null, 2)); }
 if (!db.products || db.products.length === 0 || !db.products[0].variants) {
   db.products = []; db.keys = []; db.orders = []; db.nextProduct = 1; db.nextKey = 1;
   const sampleProducts = [
-    { name: 'Windows 10 Pro', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/Windows_logo_-_2021.svg/200px-Windows_logo_-_2021.svg.png', desc: 'Hệ điều hành Windows 10 Professional bản quyền vĩnh viễn.', variants: [{name: '1 Tháng', price: 50000}, {name: '1 Năm', price: 150000}, {name: 'Vĩnh Viễn', price: 250000}] },
-    { name: 'Windows 11 Pro', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/Windows_logo_-_2021.svg/200px-Windows_logo_-_2021.svg.png', desc: 'Giao diện mới, hiệu năng vượt trội, kích hoạt trực tuyến 100%.', variants: [{name: '1 Năm', price: 180000}, {name: 'Vĩnh Viễn', price: 300000}] },
-    { name: 'Office 2021 Pro', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8d/Microsoft_Office_Logo_%282019%E2%80%93present%29.svg/200px-Microsoft_Office_Logo_%282019%E2%80%93present%29.svg.png', desc: 'Bộ công cụ văn phòng Word, Excel, PowerPoint bản quyền.', variants: [{name: 'Vĩnh Viễn', price: 350000}] }
+    { name: 'Windows 10 Pro', img: 'https://cdn-icons-png.flaticon.com/512/888/888882.png', desc: 'Hệ điều hành Windows 10 Professional bản quyền vĩnh viễn.', variants: [{name: '1 Tháng', price: 50000}, {name: '1 Năm', price: 150000}, {name: 'Vĩnh Viễn', price: 250000}] },
+    { name: 'Windows 11 Pro', img: 'https://cdn-icons-png.flaticon.com/512/888/888882.png', desc: 'Giao diện mới, hiệu năng vượt trội, kích hoạt trực tuyến 100%.', variants: [{name: '1 Năm', price: 180000}, {name: 'Vĩnh Viễn', price: 300000}] },
+    { name: 'Office 2021 Pro', img: 'https://cdn-icons-png.flaticon.com/512/732/732220.png', desc: 'Bộ công cụ văn phòng Word, Excel, PowerPoint bản quyền.', variants: [{name: 'Vĩnh Viễn', price: 350000}] }
   ];
   sampleProducts.forEach(p => {
     db.products.push({ id: db.nextProduct++, name: p.name, img: p.img, desc: p.desc, variants: p.variants, active: true, sold: Math.floor(Math.random() * 500) + 10, rating: 5.0 });
@@ -66,8 +66,9 @@ const USER_HTML = `<!DOCTYPE html>
   .logo { font-size:24px; font-weight:bold; color:#38bdf8; cursor:pointer;}
   .auth-area { display:flex; align-items:center; gap:10px; }
   .btn-login { background:transparent; color:#38bdf8; border:1px solid #38bdf8; padding:8px 15px; border-radius:6px; cursor:pointer; font-weight:bold; display:flex; align-items:center; gap:8px;}
-  .btn-test { background:transparent; color:#facc15; border:1px solid #facc15; padding:8px 15px; border-radius:6px; cursor:pointer; font-weight:bold; }
-  .user-widget { display:flex; align-items:center; gap:10px; cursor:pointer; padding:5px 10px; border-radius:8px;}
+  .btn-login:hover { background:#1e293b; }
+  .user-widget { display:flex; align-items:center; gap:10px; cursor:pointer; padding:5px 10px; border-radius:8px; transition:0.2s;}
+  .user-widget:hover { background:#1e293b; }
   .avatar { width:36px; height:36px; background:#38bdf8; color:#020617; border-radius:50%; display:flex; justify-content:center; align-items:center; font-weight:bold; }
   .user-details { font-size:13px; line-height:1.2;}
   .user-details b { display:block; color:#f8fafc; }
@@ -82,7 +83,7 @@ const USER_HTML = `<!DOCTYPE html>
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:20px}
   .card{background:#111827;border:1px solid #1f2937;border-radius:12px;padding:15px;cursor:pointer; display:flex; flex-direction:column; transition:.2s;}
   .card:hover{border-color:#38bdf8;transform:translateY(-3px);}
-  .card img{width:100%;height:150px;object-fit:contain;background:#1e293b;border-radius:8px;margin-bottom:15px; padding:10px;}
+  .card img{width:100%;height:150px;object-fit:contain;background:#1e293b;border-radius:8px;margin-bottom:15px; padding:20px;}
   .card h3{color:#f8fafc;margin-bottom:10px;font-size:16px;}
   .price-range{font-size:15px;font-weight:bold;margin-bottom:10px;color:#38bdf8}
   .card-stats { display:flex; justify-content:space-between; font-size:12px; color:#94a3b8; margin-top:auto;}
@@ -104,7 +105,7 @@ const USER_HTML = `<!DOCTYPE html>
   .qty-box input { width:40px; background:#0f172a; border:none; color:#f8fafc; text-align:center; }
   .discount-box { display:flex; gap:10px; margin-bottom:20px; }
   .discount-box input { flex:1; padding:8px; border-radius:6px; border:1px solid #334155; background:#0f172a; color:white; }
-  .discount-box button { background:#38bdf8; border:none; padding:0 15px; border-radius:6px; font-weight:bold; }
+  .discount-box button { background:#38bdf8; border:none; padding:0 15px; border-radius:6px; font-weight:bold; cursor:pointer;}
   .total-box .price { font-size:24px; color:#ef4444; font-weight:bold; }
   .btn-buy { width:100%; background:#38bdf8; color:#020617; border:none; padding:15px; border-radius:8px; font-size:16px; font-weight:bold; cursor:pointer;}
   .profile-layout { display:grid; grid-template-columns: 280px 1fr; gap:20px; }
@@ -116,7 +117,7 @@ const USER_HTML = `<!DOCTYPE html>
   .order-card { border:1px solid #1f2937; border-radius:8px; margin-bottom:15px;}
   .order-card-header { background:#1e293b; padding:12px 15px; display:flex; justify-content:space-between; border-bottom:1px solid #334155;}
   .order-card-body { padding:15px; display:flex; justify-content:space-between; align-items:center;}
-  .order-key-box { background:#064e3b; color:#22c55e; padding:10px; border-radius:6px; font-family:monospace; margin-top:10px;}
+  .order-key-box { background:#064e3b; color:#22c55e; padding:10px; border-radius:6px; font-family:monospace; margin-top:10px; display:inline-block; font-weight:bold;}
   .modal { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:1000; justify-content:center; align-items:center; }
   .modal-content { background:#111827; padding:30px; border-radius:12px; max-width:450px; border:1px solid #38bdf8; text-align:center; position:relative;}
   .zalo-float { position: fixed; bottom: 30px; right: 30px; background: #0068FF; color: white; width: 60px; height: 60px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-weight: bold; z-index: 999;}
@@ -127,8 +128,7 @@ const USER_HTML = `<!DOCTYPE html>
   <header class="header">
     <div class="logo" onclick="showHome()">VANCHO PREMIUM</div>
     <div id="auth-area" class="auth-area">
-      <a href="/auth/google" class="btn-login"><img src="https://upload.wikimedia.org/wikipedia/commons/5/53/Google_%22G%22_Logo.svg" width="16"> Đăng nhập Gmail</a>
-      <button onclick="testLogin()" class="btn-test">Test Login</button>
+      <!-- Giao diện đăng nhập sẽ được JS render tự động -->
     </div>
   </header>
   <nav class="navbar">
@@ -214,37 +214,37 @@ var currentQty = 1;
 var discountPercent = 0;
 var userOrders = [];
 
-window.onload = function() {
+// 1. Chạy hàm kiểm tra đăng nhập ngay khi tải trang
+function initApp() {
   var urlParams = new URLSearchParams(window.location.search);
   if (urlParams.has('login_email')) {
     currentUserEmail = urlParams.get('login_email');
     localStorage.setItem('user_email', currentUserEmail);
+    // Xóa param trên URL cho đẹp
     window.history.replaceState({}, document.title, "/");
   }
   updateAuthUI(); 
-};
-
-// Hàm đăng nhập test (dùng khi Google bị lỗi)
-function testLogin() {
-  currentUserEmail = 'test@gmail.com';
-  localStorage.setItem('user_email', currentUserEmail);
-  updateAuthUI();
-  alert('Đã đăng nhập bằng tài khoản TEST. Bây giờ bạn có thể mua hàng!');
 }
 
+// 2. Cập nhật góc phải (Đăng nhập hoặc Avatar)
 function updateAuthUI() {
   var authArea = document.getElementById('auth-area');
   if (currentUserEmail) {
     var initial = currentUserEmail.charAt(0).toUpperCase();
     var shortName = currentUserEmail.split('@')[0];
+    
+    // Hiển thị Avatar
     var html = '<div class="user-widget" onclick="showProfile(\'orders\')">';
     html += '<div class="avatar">' + initial + '</div>';
     html += '<div class="user-details"><b>' + shortName + '</b><span>0 đ</span></div></div>';
     authArea.innerHTML = html;
+    
+    // Update trang Profile
     document.getElementById('profile-avatar').innerText = initial;
     document.getElementById('profile-name').innerText = shortName;
   } else {
-    authArea.innerHTML = '<a href="/auth/google" class="btn-login"><img src="https://upload.wikimedia.org/wikipedia/commons/5/53/Google_%22G%22_Logo.svg" width="16"> Đăng nhập Gmail</a><button onclick="testLogin()" class="btn-test">Test Login</button>';
+    // Hiển thị nút Đăng nhập Gmail
+    authArea.innerHTML = '<a href="/auth/google" class="btn-login"><img src="https://upload.wikimedia.org/wikipedia/commons/5/53/Google_%22G%22_Logo.svg" width="16"> Đăng nhập Gmail</a>';
   }
 }
 
@@ -393,11 +393,14 @@ function fetchAndRenderOrders() {
     document.getElementById('profile-content-area').innerHTML = html;
   });
 }
+
+// Kích hoạt ứng dụng
+initApp();
 </script>
 </body>
 </html>`;
 
-// ... (Phần ADMIN_HTML và ROUTER giữ nguyên như cũ) ...
+// Phần Admin giữ nguyên
 const ADMIN_HTML = `<!DOCTYPE html>
 <html lang="vi"><head><meta charset="UTF-8" /><title>Admin</title>
 <style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:system-ui;background:#0f172a;color:#e5e7eb;padding:20px}.wrap{max-width:1100px;margin:0 auto}h1{color:#38bdf8;margin-bottom:20px}h2{color:#38bdf8;font-size:18px;margin:22px 0 10px}input,textarea{width:100%;padding:9px;border-radius:8px;border:1px solid #334155;background:#020617;color:#e5e7eb;font-size:14px;margin-bottom:8px}button{background:#38bdf8;color:#020617;font-weight:bold;border:0;padding:9px 16px;border-radius:8px;cursor:pointer;margin:4px}table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px;background:#111827;border-radius:10px;overflow:hidden}th,td{border-bottom:1px solid #1f2937;padding:8px;text-align:left}th{background:#020617;color:#38bdf8}.key{font-family:monospace;color:#22c55e}.panel{background:#111827;border:1px solid #1f2937;border-radius:12px;padding:16px;margin-bottom:16px}</style>
@@ -449,6 +452,7 @@ const server = http.createServer(async (req, res) => {
   if (payMatch && m === 'POST') {
     const id = Number(payMatch[1]); const order = db.orders.find(o => o.id === id);
     const key = db.keys.find(k => k.product_id === order.product_id && k.status === 'available');
+    if (!key) return json(res, 400, { error: 'Hết key' });
     key.status = 'sold'; key.order_id = id; order.status = 'paid'; order.key = key.code; save();
     return json(res, 200, { status: 'paid', key_code: key.code });
   }
