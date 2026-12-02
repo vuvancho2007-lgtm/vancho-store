@@ -18,7 +18,7 @@ const HTML = `<!DOCTYPE html>
   /* HEADER */
   .top-header { display: flex; justify-content: space-between; align-items: center; padding: 15px 20px; background: rgba(7, 8, 13, 0.9); position: sticky; top: 0; z-index: 100; border-bottom: 1px solid #1f2230; }
   .user-left { display: flex; align-items: center; gap: 10px; }
-  .avatar-circle { width: 45px; height: 45px; background: #111; border-radius: 50%; border: 2px solid #00f0ff; box-shadow: 0 0 10px rgba(0, 240, 255, 0.4); display: flex; justify-content: center; align-items: center; font-weight: bold; font-size: 18px; color: #00f0ff;}
+  .avatar-circle { width: 45px; height: 45px; background: #111; border-radius: 50%; border: 2px solid #00f0ff; box-shadow: 0 0 10px rgba(0, 240, 255, 0.4); display: flex; justify-content: center; align-items: center; font-weight: bold; font-size: 18px; color: #00f0ff; overflow: hidden;}
   .user-info-top { display: flex; flex-direction: column; }
   .user-name-top { font-weight: bold; font-size: 16px; display: flex; align-items: center; gap: 5px;}
   .user-name-top span { color: #00f0ff; font-size: 12px; }
@@ -88,6 +88,40 @@ const HTML = `<!DOCTYPE html>
   
   .btn-buy-now { background: #38bdf8; color: #000; border: none; padding: 12px 30px; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; flex: 1; margin-left: 15px;}
 
+  /* VIEW PROFILE (MỚI) */
+  #view-profile { display: none; }
+  .profile-auth-box { background: #0d0f17; border: 1px solid #1f2230; border-radius: 12px; padding: 20px; margin-bottom: 20px;}
+  .auth-tabs { display: flex; background: #07080d; border-radius: 8px; overflow: hidden; margin-bottom: 20px; border: 1px solid #1f2230;}
+  .auth-tab { flex: 1; text-align: center; padding: 12px; font-size: 14px; font-weight: bold; cursor: pointer; color: #94a3b8; transition: 0.3s;}
+  .auth-tab.active { background: #00b4d8; color: #fff; }
+  .auth-form { display: none; }
+  .auth-form.active { display: block; }
+  .auth-input { width: 100%; background: #0f172a; border: 1px solid #334155; padding: 12px 15px; border-radius: 8px; color: #fff; outline: none; font-size: 14px; margin-bottom: 15px;}
+  .auth-input:focus { border-color: #00f0ff; }
+  .btn-auth { width: 100%; background: #00b4d8; color: #fff; border: none; padding: 14px; border-radius: 8px; font-weight: bold; font-size: 15px; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 8px;}
+  .btn-auth:hover { background: #0096c7; }
+  
+  .form-row { display: flex; gap: 10px; margin-bottom: 15px;}
+  .form-row .auth-input { margin-bottom: 0; }
+  
+  /* DASHBOARD PROFILE */
+  #profile-dashboard { display: none; }
+  .dash-card { background: #0d0f17; border: 1px solid #1f2230; border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+  .dash-title { font-size: 14px; color: #00f0ff; margin-bottom: 15px; display: flex; align-items: center; gap: 8px;}
+  .gift-input-group { display: flex; gap: 10px; }
+  .gift-input-group input { flex: 1; margin-bottom: 0; background: #07080d;}
+  .btn-gift { background: #9333ea; color: #fff; border: none; padding: 0 20px; border-radius: 8px; font-weight: bold; cursor: pointer;}
+  
+  .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .stat-item { background: #07080d; border: 1px solid #1f2230; border-radius: 8px; padding: 15px 10px; text-align: center; }
+  .stat-icon { font-size: 18px; margin-bottom: 8px; }
+  .stat-val { font-size: 16px; font-weight: bold; color: #fff; margin-bottom: 4px;}
+  .stat-label { font-size: 10px; color: #64748b; text-transform: uppercase; }
+  
+  .ref-box { background: #07080d; border: 1px solid #1f2230; border-radius: 8px; padding: 12px 15px; font-size: 13px; color: #cbd5e1; margin-bottom: 15px; word-break: break-all;}
+  .btn-copy-ref { width: 100%; background: #00b4d8; color: #fff; border: none; padding: 14px; border-radius: 8px; font-weight: bold; cursor: pointer;}
+  .btn-logout { width: 100%; background: transparent; color: #ef4444; border: 1px solid #ef4444; padding: 14px; border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 10px;}
+
   /* BOTTOM NAV */
   .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(7, 8, 13, 0.95); backdrop-filter: blur(10px); display: flex; justify-content: space-around; padding: 10px 5px; border-top: 1px solid #1f2230; z-index: 100; }
   .nav-item { display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 10px; color: #94a3b8; cursor: pointer; }
@@ -106,7 +140,7 @@ const HTML = `<!DOCTYPE html>
       <div class="avatar-circle" id="user-avatar">V</div>
       <div class="user-info-top">
         <div class="user-name-top" id="user-name">VANCHO STORE <span>✔</span></div>
-        <div class="user-id-top">ID: vanchostore</div>
+        <div class="user-id-top" id="user-id">ID: vanchostore</div>
       </div>
       <div class="action-toggles">
         <div class="toggle-btn">🇻🇳 VI</div>
@@ -233,9 +267,111 @@ const HTML = `<!DOCTYPE html>
     </div>
   </div>
 
+  <!-- VIEW 3: TRANG CÁ NHÂN (MỚI) -->
+  <div id="view-profile">
+    <div class="main-container" style="padding-top: 20px;">
+      
+      <!-- KHU VỰC ĐĂNG NHẬP / ĐĂNG KÝ -->
+      <div id="auth-section">
+        <div class="profile-auth-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+             <h3 style="font-size:16px; color:#fff;">Hệ Thống Tài Khoản Giao Diện Web</h3>
+             <span style="font-size:10px; color:#00f0ff; border:1px solid #00f0ff; padding:2px 6px; border-radius:4px;">Web Member</span>
+          </div>
+          
+          <div class="auth-tabs">
+            <div class="auth-tab active" onclick="switchAuthTab('login')">Đăng Nhập</div>
+            <div class="auth-tab" onclick="switchAuthTab('register')">Đăng Ký</div>
+          </div>
+
+          <!-- FORM ĐĂNG NHẬP -->
+          <div id="form-login" class="auth-form active">
+            <p style="font-size:12px; color:#94a3b8; margin-bottom:15px;">Nhập Số điện thoại/ID và mật khẩu của bạn để tiếp tục sử dụng dịch vụ.</p>
+            <label style="font-size:11px; color:#cbd5e1; margin-bottom:5px; display:block;">SỐ ĐIỆN THOẠI HOẶC ID TÀI KHOẢN</label>
+            <input type="text" id="login-id" class="auth-input" placeholder="Nhập SĐT hoặc ID tài khoản ...">
+            
+            <label style="font-size:11px; color:#cbd5e1; margin-bottom:5px; display:block;">MẬT KHẨU</label>
+            <input type="password" id="login-pass" class="auth-input" placeholder="Nhập mật khẩu (từ 4 ký tự)...">
+            
+            <button class="btn-auth" onclick="handleLogin()">Đăng Nhập Tài Khoản</button>
+          </div>
+
+          <!-- FORM ĐĂNG KÝ -->
+          <div id="form-register" class="auth-form">
+            <p style="font-size:12px; color:#94a3b8; margin-bottom:15px;">Đăng ký tài khoản mới bằng Số điện thoại và mật khẩu để sử dụng dịch vụ trên trình duyệt ngoài Telegram.</p>
+            
+            <label style="font-size:11px; color:#cbd5e1; margin-bottom:5px; display:block;">SỐ ĐIỆN THOẠI HOẶC ID TÀI KHOẢN</label>
+            <input type="text" id="reg-id" class="auth-input" placeholder="Nhập SĐT hoặc ID tài khoản ...">
+            
+            <div class="form-row">
+              <div style="flex:1;">
+                <label style="font-size:11px; color:#cbd5e1; margin-bottom:5px; display:block;">HỌ VÀ TÊN</label>
+                <input type="text" id="reg-name" class="auth-input" placeholder="Họ và tên">
+              </div>
+              <div style="flex:1;">
+                <label style="font-size:11px; color:#cbd5e1; margin-bottom:5px; display:block;">TÊN TÀI KHOẢN (USERNAME)</label>
+                <input type="text" id="reg-username" class="auth-input" placeholder="Tên tài khoản">
+              </div>
+            </div>
+
+            <label style="font-size:11px; color:#cbd5e1; margin-bottom:5px; display:block;">MẬT KHẨU</label>
+            <input type="password" id="reg-pass" class="auth-input" placeholder="Nhập mật khẩu (từ 4 ký tự)...">
+            
+            <button class="btn-auth" onclick="handleRegister()">Đăng Ký Tài Khoản Mới</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- KHU VỰC DASHBOARD KHI ĐÃ ĐĂNG NHẬP -->
+      <div id="profile-dashboard">
+        <!-- Mã Giftcode -->
+        <div class="dash-card">
+          <div class="dash-title">🎁 Mã Giftcode</div>
+          <div class="gift-input-group">
+            <input type="text" class="auth-input" placeholder="NHẬP MÃ GIFTCODE...">
+            <button class="btn-gift" onclick="alert('Tính năng đang phát triển!')">Kích hoạt</button>
+          </div>
+        </div>
+
+        <!-- Tổng quan tài khoản -->
+        <div class="dash-card">
+          <div class="dash-title">📊 Tổng Quan Tài Khoản</div>
+          <div class="stats-grid">
+            <div class="stat-item">
+              <div class="stat-icon">🔑</div>
+              <div class="stat-val">0</div>
+              <div class="stat-label">SP đã mua</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-icon">🛒</div>
+              <div class="stat-val">0đ</div>
+              <div class="stat-label">Tổng chi</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-icon">💳</div>
+              <div class="stat-val">0đ</div>
+              <div class="stat-label">Tổng nạp</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hệ thống giới thiệu -->
+        <div class="dash-card">
+          <div class="dash-title">🔗 Hệ Thống Giới Thiệu</div>
+          <p style="font-size:12px; color:#cbd5e1; margin-bottom:15px;">Nhận ngay <span style="color:#00f0ff;">10%</span> hoa hồng khi người được bạn mời nạp tiền thành công.</p>
+          <div class="ref-box" id="ref-link">https://t.me/nghixujn_bot?start=ref_981931307</div>
+          <button class="btn-copy-ref" onclick="copyRef()">Copy Link Giới Thiệu</button>
+          
+          <button class="btn-logout" onclick="handleLogout()">Đăng Xuất</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
   <!-- BOTTOM NAVIGATION -->
   <div class="bottom-nav">
-    <div class="nav-item active">
+    <div class="nav-item active" id="nav-home" onclick="switchTab('home')">
       <div class="nav-icon">🔑</div>
       <div>MUA KEY</div>
     </div>
@@ -255,39 +391,60 @@ const HTML = `<!DOCTYPE html>
       <div class="nav-icon">🎁</div>
       <div>NHẬN KEY</div>
     </div>
-    <div class="nav-item" onclick="openLogin()">
+    <div class="nav-item" id="nav-profile" onclick="switchTab('profile')">
       <div class="nav-icon">👤</div>
       <div>CÁ NHÂN</div>
     </div>
   </div>
 
-  <!-- MODAL ĐĂNG NHẬP -->
-  <div id="loginModal" class="modal">
-    <div class="modal-content">
-      <h3 style="color:#00f0ff; margin-bottom:10px;">Đăng Nhập</h3>
-      <p style="color:#94a3b8; font-size:13px; margin-bottom:20px;">Vui lòng đăng nhập để thanh toán</p>
-      <button style="background:#fff; color:#333; padding:12px 20px; border-radius:8px; font-weight:bold; border:none; cursor:pointer; width:100%; display:flex; justify-content:center; align-items:center; gap:10px;" onclick="fakeLogin()">
-        <img src="https://upload.wikimedia.org/wikipedia/commons/5/53/Google_%22G%22_Logo.svg" width="18"> Đăng nhập Gmail
-      </button>
-      <button style="background:transparent; border:none; color:#ef4444; margin-top:15px; cursor:pointer;" onclick="document.getElementById('loginModal').style.display='none'">Đóng</button>
-    </div>
-  </div>
-
 <script>
-  let user = localStorage.getItem('user_email');
+  let currentUser = JSON.parse(localStorage.getItem('vancho_user')) || null;
   let currentPrice = 50000;
   let currentQty = 1;
 
+  // Kiểm tra trạng thái đăng nhập khi load trang
   function checkLogin() {
-    if(user) {
-      document.getElementById('user-name').innerHTML = user.split('@')[0] + ' <span>✔</span>';
+    if(currentUser) {
+      // Cập nhật Header
+      document.getElementById('user-name').innerHTML = currentUser.name + ' <span>✔</span>';
+      document.getElementById('user-id').innerText = 'ID: ' + currentUser.id;
       document.getElementById('user-role').innerText = 'MEMBER';
       document.getElementById('user-role').style.color = '#22c55e';
       document.getElementById('user-role').style.borderColor = '#22c55e';
+      document.getElementById('user-avatar').innerText = currentUser.name.charAt(0).toUpperCase();
+
+      // Cập nhật UI Profile
+      document.getElementById('auth-section').style.display = 'none';
+      document.getElementById('profile-dashboard').style.display = 'block';
+      document.getElementById('ref-link').innerText = 'https://t.me/nghixujn_bot?start=ref_' + currentUser.username;
+    } else {
+      // Chưa đăng nhập
+      document.getElementById('auth-section').style.display = 'block';
+      document.getElementById('profile-dashboard').style.display = 'none';
     }
   }
 
-  // Chuyển trang
+  // Chuyển đổi Tab (Mua Key / Cá nhân)
+  function switchTab(tab) {
+    document.getElementById('view-home').style.display = 'none';
+    document.getElementById('view-esign').style.display = 'none';
+    document.getElementById('view-profile').style.display = 'none';
+    
+    document.getElementById('nav-home').classList.remove('active');
+    document.getElementById('nav-profile').classList.remove('active');
+
+    if(tab === 'home') {
+      document.getElementById('view-home').style.display = 'block';
+      document.getElementById('nav-home').classList.add('active');
+    } else if(tab === 'profile') {
+      document.getElementById('view-profile').style.display = 'block';
+      document.getElementById('nav-profile').classList.add('active');
+      checkLogin(); // Refresh trạng thái
+    }
+    window.scrollTo(0, 0);
+  }
+
+  // Chuyển trang Esign
   function goToEsign() {
     document.getElementById('view-home').style.display = 'none';
     document.getElementById('view-esign').style.display = 'block';
@@ -295,53 +452,102 @@ const HTML = `<!DOCTYPE html>
   }
 
   function goHome() {
-    document.getElementById('view-home').style.display = 'block';
     document.getElementById('view-esign').style.display = 'none';
-    window.scrollTo(0, 0);
+    switchTab('home');
   }
 
-  // Chọn gói
+  // Xử lý Đăng nhập / Đăng ký
+  function switchAuthTab(tab) {
+    document.querySelectorAll('.auth-tab').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.auth-form').forEach(el => el.classList.remove('active'));
+    
+    if(tab === 'login') {
+      document.querySelectorAll('.auth-tab')[0].classList.add('active');
+      document.getElementById('form-login').classList.add('active');
+    } else {
+      document.querySelectorAll('.auth-tab')[1].classList.add('active');
+      document.getElementById('form-register').classList.add('active');
+    }
+  }
+
+  function handleLogin() {
+    let id = document.getElementById('login-id').value.trim();
+    let pass = document.getElementById('login-pass').value.trim();
+
+    if(!id || pass.length < 4) {
+      alert('Vui lòng nhập ID và mật khẩu (tối thiểu 4 ký tự)!');
+      return;
+    }
+
+    // Giả lập đăng nhập thành công
+    currentUser = {
+      id: id,
+      name: id, // Lấy ID làm tên hiển thị
+      username: id,
+    };
+    localStorage.setItem('vancho_user', JSON.stringify(currentUser));
+    alert('Đăng nhập thành công!');
+    checkLogin();
+  }
+
+  function handleRegister() {
+    let id = document.getElementById('reg-id').value.trim();
+    let name = document.getElementById('reg-name').value.trim();
+    let username = document.getElementById('reg-username').value.trim();
+    let pass = document.getElementById('reg-pass').value.trim();
+
+    if(!id || !name || !username || pass.length < 4) {
+      alert('Vui lòng điền đầy đủ thông tin và mật khẩu từ 4 ký tự!');
+      return;
+    }
+
+    // Giả lập đăng ký thành công
+    currentUser = {
+      id: id,
+      name: name,
+      username: username
+    };
+    localStorage.setItem('vancho_user', JSON.stringify(currentUser));
+    alert('Đăng ký tài khoản thành công!');
+    checkLogin();
+  }
+
+  function handleLogout() {
+    if(confirm('Bạn có chắc chắn muốn đăng xuất?')) {
+      localStorage.removeItem('vancho_user');
+      currentUser = null;
+      checkLogin();
+    }
+  }
+
+  function copyRef() {
+    let refLink = document.getElementById('ref-link').innerText;
+    navigator.clipboard.writeText(refLink).then(() => {
+      alert('Đã copy link giới thiệu!');
+    });
+  }
+
+  // Xử lý mua hàng (Esign)
   function selectPkg(element, price) {
     document.querySelectorAll('.package-item').forEach(el => el.classList.remove('active'));
     element.classList.add('active');
     currentPrice = price;
   }
 
-  // Tăng giảm số lượng
   function changeQty(val) {
     if (currentQty + val < 1) return;
     currentQty += val;
     document.getElementById('qty').value = currentQty;
   }
 
-  // Mua hàng
   function buyNow() {
-    if(!user) {
-      document.getElementById('loginModal').style.display = 'flex';
+    if(!currentUser) {
+      alert('Vui lòng đăng nhập trước khi thanh toán!');
+      switchTab('profile');
       return;
     }
     let total = currentPrice * currentQty;
     alert('Đã tạo đơn hàng thành công!\\nTổng tiền: ' + total.toLocaleString('vi-VN') + ' đ\\n\\n(Chức năng thanh toán tự động đang phát triển)');
-  }
-
-  // Đăng nhập
-  function openLogin() {
-    if(user) {
-      if(confirm('Bạn đã đăng nhập. Bạn có muốn đăng xuất?')) {
-        localStorage.removeItem('user_email');
-        window.location.reload();
-      }
-    } else {
-      document.getElementById('loginModal').style.display = 'flex';
-    }
-  }
-
-  function fakeLogin() {
-    let email = prompt("Nhập Gmail để đăng nhập (Demo):", "quanghuy@gmail.com");
-    if(email && email.includes('@')) {
-      localStorage.setItem('user_email', email);
-      window.location.reload();
-    }
   }
 
   window.onload = checkLogin;
