@@ -6,11 +6,19 @@ const crypto = require('crypto');
 const PORT = process.env.PORT || 3000;
 const DATA_FILE = path.join(__dirname, 'data.json');
 
-// 1. TẠO DỮ LIỆU MẪU TỰ ĐỘNG
+// 1. TẠO DỮ LIỆU MẪU TỰ ĐỘNG (Chống lỗi file cũ)
 let db = { products: [], orders: [] };
 if (fs.existsSync(DATA_FILE)) {
-  try { db = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); } catch (e) {}
+  try { 
+    const parsed = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
+    // Nếu dữ liệu cũ bị sai cấu trúc (không có price), ta bỏ qua và tạo mới
+    if (parsed && parsed.products && parsed.products.length > 0 && parsed.products[0].price) {
+      db = parsed;
+    }
+  } catch (e) {}
 }
+
+// Luôn đảm bảo có sản phẩm mẫu nếu file trống hoặc lỗi
 if (!db.products || db.products.length === 0) {
   db.products = [
     { id: 1, name: 'Windows 11 Pro', img: 'https://cdn-icons-png.flaticon.com/512/888/888882.png', price: 250000, desc: 'Key bản quyền vĩnh viễn.' },
@@ -21,13 +29,13 @@ if (!db.products || db.products.length === 0) {
 }
 function save() { fs.writeFileSync(DATA_FILE, JSON.stringify(db, null, 2)); }
 
-// 2. GIAO DIỆN HTML (GỘP CHUNG)
+// 2. GIAO DIỆN HTML
 const HTML = `<!DOCTYPE html>
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>LaiQHuy Shop Clone</title>
+<title>VanCho Store</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:system-ui,Arial,sans-serif;background:#0b1120;color:#e5e7eb;}
@@ -63,7 +71,8 @@ const HTML = `<!DOCTYPE html>
 </head>
 <body>
   <div class="header">
-    <div class="logo" onclick="showHome()">LAIQHUY SHOP</div>
+    <!-- ĐÃ ĐỔI TÊN THÀNH VANCHO STORE -->
+    <div class="logo" onclick="showHome()">VANCHO STORE</div>
     <div class="auth-area">
       <button id="btn-login" onclick="login()">Đăng nhập Gmail</button>
       <div id="user-info" class="user-info">
@@ -110,10 +119,14 @@ const HTML = `<!DOCTYPE html>
 
 <script>
   let currentUser = localStorage.getItem('user') || null;
-  let products = ${JSON.stringify(db.products)};
+  // Nhúng dữ liệu an toàn
+  let products = [];
+  try {
+    products = ${JSON.stringify(db.products)};
+  } catch(e) { console.log(e); }
+
   let selectedProduct = null;
 
-  // Cập nhật giao diện đăng nhập
   function updateUI() {
     if (currentUser) {
       document.getElementById('btn-login').style.display = 'none';
@@ -126,7 +139,6 @@ const HTML = `<!DOCTYPE html>
     }
   }
 
-  // Đăng nhập
   function login() {
     let email = prompt("Nhập Gmail của bạn để đăng nhập:", "khach@gmail.com");
     if (email && email.includes('@')) {
@@ -137,16 +149,20 @@ const HTML = `<!DOCTYPE html>
     }
   }
 
-  // Hiển thị sản phẩm
   function loadProducts() {
     let html = '';
-    products.forEach(p => {
-      html += '<div class="card" onclick="showDetail(' + p.id + ')">';
-      html += '<img src="' + p.img + '">';
-      html += '<h3>' + p.name + '</h3>';
-      html += '<div class="price">' + p.price.toLocaleString('vi-VN') + ' đ</div>';
-      html += '</div>';
-    });
+    if (products && products.length > 0) {
+      products.forEach(p => {
+        let priceTxt = p.price ? p.price.toLocaleString('vi-VN') + ' đ' : 'Liên hệ';
+        html += '<div class="card" onclick="showDetail(' + p.id + ')">';
+        html += '<img src="' + p.img + '">';
+        html += '<h3>' + p.name + '</h3>';
+        html += '<div class="price">' + priceTxt + '</div>';
+        html += '</div>';
+      });
+    } else {
+      html = '<p style="color:white">Không có sản phẩm nào.</p>';
+    }
     document.getElementById('product-list').innerHTML = html;
   }
 
@@ -157,33 +173,30 @@ const HTML = `<!DOCTYPE html>
 
   function showDetail(id) {
     selectedProduct = products.find(p => p.id === id);
+    if(!selectedProduct) return;
+    
     document.getElementById('dt-img').src = selectedProduct.img;
     document.getElementById('dt-name').innerText = selectedProduct.name;
     document.getElementById('dt-desc').innerText = selectedProduct.desc;
-    document.getElementById('dt-price').innerText = selectedProduct.price.toLocaleString('vi-VN') + ' đ';
-    document.getElementById('dt-total').innerText = selectedProduct.price.toLocaleString('vi-VN') + ' đ';
+    let priceTxt = selectedProduct.price ? selectedProduct.price.toLocaleString('vi-VN') + ' đ' : '0 đ';
+    document.getElementById('dt-price').innerText = priceTxt;
+    document.getElementById('dt-total').innerText = priceTxt;
     
     document.getElementById('home-view').style.display = 'none';
     document.getElementById('detail-view').style.display = 'block';
   }
 
-  // Mua hàng
   function buy() {
     if (!currentUser) { alert("Vui lòng đăng nhập trước!"); return; }
-    
-    // Giả lập thanh toán thành công và nhả key
     let key = 'KEY-' + Math.random().toString(36).substring(2, 10).toUpperCase();
-    
     let html = '<h3 style="color:#38bdf8; margin-bottom:15px;">Thanh Toán Thành Công</h3>';
     html += '<p style="color:#cbd5e1; margin-bottom:15px;">Cảm ơn bạn đã mua <b>' + selectedProduct.name + '</b></p>';
     html += '<div class="key-box">' + key + '</div>';
     html += '<button class="btn-buy" onclick="document.getElementById(\'modal\').style.display=\'none\'">Đóng</button>';
-    
     document.getElementById('modal-body').innerHTML = html;
     document.getElementById('modal').style.display = 'flex';
   }
 
-  // Khởi chạy
   window.onload = () => {
     updateUI();
     loadProducts();
