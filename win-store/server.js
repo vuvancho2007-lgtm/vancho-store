@@ -19,20 +19,23 @@ if (fs.existsSync(DATA_FILE)) {
 function save() { fs.writeFileSync(DATA_FILE, JSON.stringify(db, null, 2)); }
 
 // ==============================================================
-// 🟢 CHỖ NÀY LÀ NƠI BẠN THAY ẢNH VÀ TÊN SẢN PHẨM HỢP PHÁP CỦA BẠN 🟢
+// 🟢 CHỖ NÀY LÀ NƠI BẠN THAY ẢNH VÀ TÊN SẢN PHẨM CỦA BẠN 🟢
 // ==============================================================
 if (!db.products || db.products.length === 0 || !db.products[0].variants) {
   db.products = []; db.keys = []; db.orders = []; db.nextProduct = 1; db.nextKey = 1;
   
   const sampleProducts = [
     { 
-      // Thay link ảnh của bạn vào đây
+      // 1. Thay link ảnh của bạn vào đây
       img: 'https://cdn-icons-png.flaticon.com/512/888/888882.png', 
+      // 2. Thay tên sản phẩm
       name: 'Windows 11 Pro', 
       desc: 'Bản quyền vĩnh viễn, kích hoạt online 100%.', 
       detailBox: 'HỆ THỐNG KÍCH HOẠT BẢN QUYỀN<br><b>WINDOWS 11 PRO</b><br><span style="background:#334155; padding:3px 10px; border-radius:10px; font-size:12px; margin-top:10px; display:inline-block;">🛡️ Bảo hành 1 đổi 1</span>',
+      // 3. Thay tên gói và giá tiền
       variants: [
-        {name: 'KEY 1 NĂM', price: 150000}, 
+        {name: 'KEY 6 THÁNG', price: 100000}, 
+        {name: 'KEY 1 NĂM', price: 150000},
         {name: 'KEY VĨNH VIỄN', price: 300000}
       ] 
     },
@@ -137,11 +140,9 @@ const USER_HTML = `<!DOCTYPE html>
   .card-stats { display:flex; justify-content:space-between; font-size:12px; color:#94a3b8; margin-top:auto; padding-top:10px; border-top:1px dashed #334155;}
   .star { color:#facc15; }
   
-  /* === GIAO DIỆN CHI TIẾT SẢN PHẨM (GIỐNG ẢNH) === */
+  /* CHI TIẾT SẢN PHẨM (GIAO DIỆN CHUẨN ẢNH) */
   #detail-view, #profile-view { display:none; }
   .product-layout { display:grid; grid-template-columns: 1fr 360px; gap:25px; align-items:start; }
-  
-  /* Cột trái */
   .product-left { display:flex; flex-direction:column; gap:20px;}
   .variant-list-box { background:#111827; border:1px solid #1f2937; border-radius:12px; padding:20px; }
   .variant-grid { display:grid; grid-template-columns:1fr 1fr; gap:15px; }
@@ -154,35 +155,29 @@ const USER_HTML = `<!DOCTYPE html>
   .radio-circle { width:20px; height:20px; border-radius:50%; border:2px solid #475569; display:flex; justify-content:center; align-items:center;}
   .variant-item.active .radio-circle { border-color:#38bdf8; }
   .variant-item.active .radio-circle::after { content:''; width:10px; height:10px; background:#38bdf8; border-radius:50%; }
-  
   .detail-box { background:#111827; border:1px solid #1f2937; border-radius:12px; padding:25px; }
   .detail-box-header { color:#38bdf8; font-size:15px; font-weight:bold; display:flex; align-items:center; gap:10px; margin-bottom:20px;}
   .detail-box-header span.icon { background:#1e293b; padding:8px; border-radius:8px; font-size:18px;}
   .detail-box-content { text-align:center; border:1px dashed #ef4444; border-radius:12px; padding:30px; background:#0f172a; line-height:1.8; color:#cbd5e1;}
   
-  /* Cột phải (Thanh toán) */
+  /* THANH TOÁN */
   .checkout-sidebar { background:#111827; border:1px solid #1f2937; border-radius:12px; padding:20px;}
   .checkout-sidebar h3 { font-size:15px; color:#f8fafc; margin-bottom:20px;}
   .checkout-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; font-size:14px; color:#cbd5e1;}
   .qty-box { display:flex; border:1px solid #334155; border-radius:6px; overflow:hidden; }
   .qty-box button { background:#1e293b; border:none; color:#f8fafc; width:35px; height:35px; cursor:pointer; font-size:16px;}
   .qty-box input { width:45px; background:#0f172a; border:none; color:#f8fafc; text-align:center; font-weight:bold;}
-  
   .discount-accordion { background:#0f172a; border:1px solid #334155; border-radius:8px; padding:12px 15px; margin-bottom:20px; display:flex; justify-content:space-between; align-items:center; cursor:pointer;}
-  .discount-accordion span { font-size:14px; color:#cbd5e1; display:flex; align-items:center; gap:8px;}
   .discount-input-group { display:flex; gap:10px; margin-bottom:20px; display:none;}
   .discount-input-group input { flex:1; padding:10px; border-radius:6px; border:1px solid #334155; background:#0f172a; color:white; outline:none;}
   .discount-input-group button { background:#38bdf8; border:none; padding:0 15px; border-radius:6px; font-weight:bold; cursor:pointer; color:#020617;}
-  
   .summary-box { border-top:1px solid #1f2937; padding-top:15px; margin-bottom:20px;}
   .total-box .price { font-size:24px; color:#ef4444; font-weight:bold; }
-  
   .stock-status { background:rgba(34,197,94,0.1); color:#22c55e; padding:12px; border-radius:6px; font-size:13px; margin-bottom:20px; display:flex; align-items:center; gap:10px;}
-  
   .btn-buy { width:100%; background:#f8fafc; color:#0f172a; border:none; padding:16px; border-radius:8px; font-size:16px; font-weight:bold; cursor:pointer; display:flex; justify-content:center; align-items:center; gap:10px; transition:0.2s;}
   .btn-buy:hover { background:#e2e8f0; }
 
-  /* PROFILE */
+  /* PROFILE & ORDERS */
   .profile-layout { display:grid; grid-template-columns: 280px 1fr; gap:20px; }
   .profile-sidebar { background:#111827; border:1px solid #1f2937; border-radius:12px; overflow:hidden;}
   .profile-user { padding:20px; display:flex; align-items:center; gap:15px; border-bottom:1px solid #1f2937;}
@@ -237,17 +232,11 @@ const USER_HTML = `<!DOCTYPE html>
     <div class="contact-info">
       <div style="flex-direction:row; align-items:center; gap:10px;">
         <span style="font-size:24px;">🎧</span>
-        <div>
-          <span class="lbl">HOTLINE ZALO 24/7</span>
-          <span class="val">0383861615</span>
-        </div>
+        <div><span class="lbl">HOTLINE ZALO 24/7</span><span class="val">0383861615</span></div>
       </div>
       <div style="flex-direction:row; align-items:center; gap:10px;">
         <span style="font-size:24px;">✉️</span>
-        <div>
-          <span class="lbl">EMAIL</span>
-          <span class="val">vuvancho2007@gmail.com</span>
-        </div>
+        <div><span class="lbl">EMAIL</span><span class="val">vuvancho2007@gmail.com</span></div>
       </div>
     </div>
   </nav>
@@ -259,30 +248,24 @@ const USER_HTML = `<!DOCTYPE html>
       <div id="products-grid" class="grid">${PRODUCTS_HTML}</div>
     </div>
 
-    <!-- CHI TIẾT SẢN PHẨM (GIAO DIỆN MỚI CHUẨN ẢNH) -->
+    <!-- CHI TIẾT SẢN PHẨM -->
     <div id="detail-view">
       <div style="font-size:13px; color:#94a3b8; margin-bottom:20px;">
         <span style="color:#38bdf8; cursor:pointer;" onclick="showHome()">Trang chủ</span> › <span id="bc-name"></span>
       </div>
       <div class="product-layout">
-        
-        <!-- BÊN TRÁI: CHỌN GÓI & CHI TIẾT -->
         <div class="product-left">
           <div class="variant-list-box">
             <div id="variant-list" class="variant-grid"></div>
           </div>
-          
           <div class="detail-box">
             <div class="detail-box-header">
               <span class="icon">📦</span> CHI TIẾT GÓI: <span id="current-variant-name" style="color:#ef4444"></span>
             </div>
-            <div class="detail-box-content" id="detail-box-content">
-              <!-- Nội dung chi tiết gói sẽ được load từ JS -->
-            </div>
+            <div class="detail-box-content" id="detail-box-content"></div>
           </div>
         </div>
 
-        <!-- BÊN PHẢI: THANH TOÁN -->
         <div class="checkout-sidebar">
           <h3>Thông tin Order</h3>
           <div style="color:#64748b; font-size:13px; font-style:italic; margin-bottom:20px;">Không có trường thông tin nào cần điền</div>
@@ -311,7 +294,6 @@ const USER_HTML = `<!DOCTYPE html>
           <div class="stock-status">✅ Kho hàng: <span id="detail-stock"></span> sản phẩm</div>
           <button class="btn-buy" onclick="processCheckout()">🛒 Đặt hàng ngay</button>
         </div>
-
       </div>
     </div>
 
@@ -441,7 +423,6 @@ function fetchAndRenderOrders() {
   });
 }
 
-// === CHI TIẾT SẢN PHẨM ===
 function showDetail(productId) {
   productId = Number(productId);
   for(var i=0; i<allProducts.length; i++){
@@ -477,7 +458,6 @@ function renderVariants() {
   });
   document.getElementById('variant-list').innerHTML = vHtml;
   
-  // Cập nhật text chi tiết gói
   document.getElementById('current-variant-name').innerText = currentProduct.variants[selectedVariantIdx].name;
   document.getElementById('detail-box-content').innerHTML = currentProduct.detailBox || currentProduct.desc;
 }
@@ -560,7 +540,9 @@ function confirmPayment(orderId) {
 </body>
 </html>`;
 
-// (Phần ADMIN_HTML và ROUTER giữ nguyên, bạn không cần thay đổi gì bên dưới)
+// ==========================================
+// PHẦN ADMIN VÀ SERVER (GIỮ NGUYÊN)
+// ==========================================
 const ADMIN_HTML = `<!DOCTYPE html>
 <html lang="vi"><head><meta charset="UTF-8" /><title>Admin</title>
 <style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:system-ui;background:#0f172a;color:#e5e7eb;padding:20px}.wrap{max-width:1100px;margin:0 auto}h1{color:#38bdf8;margin-bottom:20px}h2{color:#38bdf8;font-size:18px;margin:22px 0 10px}input,textarea{width:100%;padding:9px;border-radius:8px;border:1px solid #334155;background:#020617;color:#e5e7eb;font-size:14px;margin-bottom:8px}button{background:#38bdf8;color:#020617;font-weight:bold;border:0;padding:9px 16px;border-radius:8px;cursor:pointer;margin:4px}table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px;background:#111827;border-radius:10px;overflow:hidden}th,td{border-bottom:1px solid #1f2937;padding:8px;text-align:left}th{background:#020617;color:#38bdf8}.key{font-family:monospace;color:#22c55e}.panel{background:#111827;border:1px solid #1f2937;border-radius:12px;padding:16px;margin-bottom:16px}</style>
