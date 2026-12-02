@@ -34,9 +34,9 @@ if (!db.products || db.products.length === 0 || !db.products[0].variants) {
       detailBox: 'HỆ THỐNG KÍCH HOẠT BẢN QUYỀN<br><b>WINDOWS 11 PRO</b><br><span style="background:#334155; padding:3px 10px; border-radius:10px; font-size:12px; margin-top:10px; display:inline-block;">🛡️ Bảo hành 1 đổi 1</span>',
       // 3. Thay tên gói và giá tiền
       variants: [
-        {name: 'KEY 6 THÁNG', price: 100000}, 
-        {name: 'KEY 1 NĂM', price: 150000},
-        {name: 'KEY VĨNH VIỄN', price: 300000}
+        {name: 'KEY 1 NGÀY', price: 20000}, 
+        {name: 'KEY 7 NGÀY', price: 70000},
+        {name: 'KEY 1 THÁNG', price: 150000}
       ] 
     },
     { 
@@ -103,15 +103,20 @@ const USER_HTML = `<!DOCTYPE html>
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:system-ui,Arial,sans-serif;background:#0b1120;color:#e5e7eb;min-height:100vh}
   a{text-decoration:none;color:inherit}
+  
+  /* TOP BAR & HEADER */
   .top-bar { background:#38bdf8; padding:8px 20px; display:flex; justify-content:space-between; font-size:13px; color:#0f172a; font-weight:500; }
   .header { background:#0f172a; padding:15px 20px; display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #1e293b; }
   .logo { font-size:24px; font-weight:bold; color:#38bdf8; cursor:pointer; display:flex; align-items:center; gap:10px;}
   .search-box { display:flex; flex:1; max-width:500px; margin:0 20px; }
   .search-box input { width:100%; padding:10px; border:none; border-radius:4px 0 0 4px; background:#1e293b; color:white; outline:none;}
   .search-box button { padding:10px 20px; background:#38bdf8; border:none; border-radius:0 4px 4px 0; cursor:pointer; font-weight:bold; color:#020617;}
+  
   .header-icons { display:flex; align-items:center; gap:15px; }
   .icon-box { background:#1e293b; width:40px; height:40px; border-radius:8px; display:flex; justify-content:center; align-items:center; cursor:pointer; color:#94a3b8; border:1px solid #334155;}
   .icon-box:hover { color:#38bdf8; border-color:#38bdf8;}
+  
+  /* AUTH & USER WIDGET */
   .auth-area { display:flex; align-items:center; gap:10px; }
   .btn-login { background:transparent; color:#38bdf8; border:1px solid #38bdf8; padding:8px 15px; border-radius:8px; cursor:pointer; font-weight:bold; display:flex; align-items:center; gap:8px;}
   .btn-login:hover { background:#1e293b; }
@@ -120,6 +125,8 @@ const USER_HTML = `<!DOCTYPE html>
   .user-details { font-size:13px; line-height:1.3;}
   .user-details b { display:block; color:#f8fafc; }
   .user-details span { color:#22c55e; font-weight:bold; }
+
+  /* NAVBAR */
   .navbar { background:#1e293b; display:flex; justify-content:space-between; align-items:center; padding:0 20px; }
   .nav-links { display:flex; gap:5px; }
   .nav-links a { padding:15px; font-weight:bold; font-size:14px; cursor:pointer; display:flex; align-items:center; gap:5px;}
@@ -128,9 +135,13 @@ const USER_HTML = `<!DOCTYPE html>
   .contact-info div { display:flex; flex-direction:column; }
   .contact-info span.lbl { font-size:10px; color:#94a3b8; font-weight:bold; }
   .contact-info span.val { font-weight:bold; color:#f8fafc; }
+
+  /* MAIN CONTAINER */
   .container { max-width:1200px; margin:30px auto; padding:0 20px; }
   .section-title { font-size:20px; color:#f8fafc; margin-bottom:20px; }
   .section-title::before { content:'|'; color:#38bdf8; margin-right:8px; font-weight:bold; }
+  
+  /* GRID TRANG CHỦ */
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:20px}
   .card{background:#111827;border:1px solid #1f2937;border-radius:12px;padding:15px;cursor:pointer; display:flex; flex-direction:column; transition:.2s;}
   .card:hover{border-color:#38bdf8;transform:translateY(-3px);}
@@ -139,43 +150,60 @@ const USER_HTML = `<!DOCTYPE html>
   .price-range{font-size:15px;font-weight:bold;margin-bottom:10px;color:#ef4444}
   .card-stats { display:flex; justify-content:space-between; font-size:12px; color:#94a3b8; margin-top:auto; padding-top:10px; border-top:1px dashed #334155;}
   .star { color:#facc15; }
-  
-  /* CHI TIẾT SẢN PHẨM (GIAO DIỆN CHUẨN ẢNH) */
+
+  /* TRANG CHI TIẾT SẢN PHẨM (GIAO DIỆN CHUẨN ẢNH) */
   #detail-view, #profile-view { display:none; }
   .product-layout { display:grid; grid-template-columns: 1fr 360px; gap:25px; align-items:start; }
+  
+  /* CỘT TRÁI */
   .product-left { display:flex; flex-direction:column; gap:20px;}
-  .variant-list-box { background:#111827; border:1px solid #1f2937; border-radius:12px; padding:20px; }
+  .variant-list-box { background:transparent; }
   .variant-grid { display:grid; grid-template-columns:1fr 1fr; gap:15px; }
-  .variant-item { border:1px solid #334155; background:#1e293b; padding:15px 20px; border-radius:8px; cursor:pointer; display:flex; justify-content:space-between; align-items:center; transition:0.2s;}
+  
+  .variant-item { border:1px solid #334155; background:#111827; padding:15px; border-radius:8px; cursor:pointer; display:flex; justify-content:space-between; align-items:center; transition:0.2s;}
   .variant-item:hover { border-color:#38bdf8; }
-  .variant-item.active { border-color:#38bdf8; background:#0f172a; box-shadow: 0 0 0 1px #38bdf8;}
+  .variant-item.active { border-color:#38bdf8; background:#111827; box-shadow: 0 0 0 1px #38bdf8;}
+  
+  .variant-content { display:flex; align-items:center; gap:15px; width:100%;}
+  .variant-thumb { width:45px; height:45px; background:#1e293b; border-radius:6px; object-fit:contain; padding:5px;}
   .variant-info b { display:block; color:#f8fafc; font-size:14px; margin-bottom:5px; }
   .variant-info span { color:#ef4444; font-weight:bold; font-size:15px; }
   .variant-info .green-txt { color:#22c55e; font-size:12px; font-weight:normal; margin-left:10px;}
-  .radio-circle { width:20px; height:20px; border-radius:50%; border:2px solid #475569; display:flex; justify-content:center; align-items:center;}
+  
+  .radio-circle { min-width:20px; height:20px; border-radius:50%; border:2px solid #475569; display:flex; justify-content:center; align-items:center; margin-left:auto;}
   .variant-item.active .radio-circle { border-color:#38bdf8; }
   .variant-item.active .radio-circle::after { content:''; width:10px; height:10px; background:#38bdf8; border-radius:50%; }
-  .detail-box { background:#111827; border:1px solid #1f2937; border-radius:12px; padding:25px; }
+  
+  .detail-box { background:#111827; border:1px solid #1f2937; border-radius:12px; padding:20px; }
   .detail-box-header { color:#38bdf8; font-size:15px; font-weight:bold; display:flex; align-items:center; gap:10px; margin-bottom:20px;}
   .detail-box-header span.icon { background:#1e293b; padding:8px; border-radius:8px; font-size:18px;}
-  .detail-box-content { text-align:center; border:1px dashed #ef4444; border-radius:12px; padding:30px; background:#0f172a; line-height:1.8; color:#cbd5e1;}
-  
-  /* THANH TOÁN */
+  .detail-box-content { text-align:center; border:1px dashed #ef4444; border-radius:12px; padding:40px 20px; background:#0f172a; line-height:1.8; color:#cbd5e1;}
+
+  /* CỘT PHẢI (THANH TOÁN) */
   .checkout-sidebar { background:#111827; border:1px solid #1f2937; border-radius:12px; padding:20px;}
-  .checkout-sidebar h3 { font-size:15px; color:#f8fafc; margin-bottom:20px;}
+  .checkout-sidebar h3 { font-size:15px; color:#f8fafc; margin-bottom:10px;}
+  .checkout-note { color:#64748b; font-size:13px; font-style:italic; margin-bottom:25px;}
+  
   .checkout-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; font-size:14px; color:#cbd5e1;}
   .qty-box { display:flex; border:1px solid #334155; border-radius:6px; overflow:hidden; }
   .qty-box button { background:#1e293b; border:none; color:#f8fafc; width:35px; height:35px; cursor:pointer; font-size:16px;}
   .qty-box input { width:45px; background:#0f172a; border:none; color:#f8fafc; text-align:center; font-weight:bold;}
+  
   .discount-accordion { background:#0f172a; border:1px solid #334155; border-radius:8px; padding:12px 15px; margin-bottom:20px; display:flex; justify-content:space-between; align-items:center; cursor:pointer;}
   .discount-input-group { display:flex; gap:10px; margin-bottom:20px; display:none;}
   .discount-input-group input { flex:1; padding:10px; border-radius:6px; border:1px solid #334155; background:#0f172a; color:white; outline:none;}
   .discount-input-group button { background:#38bdf8; border:none; padding:0 15px; border-radius:6px; font-weight:bold; cursor:pointer; color:#020617;}
+  
   .summary-box { border-top:1px solid #1f2937; padding-top:15px; margin-bottom:20px;}
   .total-box .price { font-size:24px; color:#ef4444; font-weight:bold; }
+  
   .stock-status { background:rgba(34,197,94,0.1); color:#22c55e; padding:12px; border-radius:6px; font-size:13px; margin-bottom:20px; display:flex; align-items:center; gap:10px;}
-  .btn-buy { width:100%; background:#f8fafc; color:#0f172a; border:none; padding:16px; border-radius:8px; font-size:16px; font-weight:bold; cursor:pointer; display:flex; justify-content:center; align-items:center; gap:10px; transition:0.2s;}
+  
+  .action-buttons { display:flex; gap:10px; }
+  .btn-buy { flex:1; background:#f8fafc; color:#0f172a; border:none; padding:15px; border-radius:8px; font-size:16px; font-weight:bold; cursor:pointer; display:flex; justify-content:center; align-items:center; gap:10px; transition:0.2s;}
   .btn-buy:hover { background:#e2e8f0; }
+  .btn-cart { background:#111827; color:#f8fafc; border:1px solid #334155; padding:15px; border-radius:8px; cursor:pointer; display:flex; justify-content:center; align-items:center; font-size:18px;}
+  .btn-cart:hover { border-color:#38bdf8; color:#38bdf8; }
 
   /* PROFILE & ORDERS */
   .profile-layout { display:grid; grid-template-columns: 280px 1fr; gap:20px; }
@@ -220,7 +248,9 @@ const USER_HTML = `<!DOCTYPE html>
       <div class="icon-box">🛒</div>
       <div class="icon-box">❤️</div>
       <div class="icon-box">💬</div>
-      <div id="auth-area" class="auth-area"></div>
+      <div id="auth-area" class="auth-area">
+        <!-- Nút Đăng nhập Gmail sẽ hiện ở đây -->
+      </div>
     </div>
   </header>
   <nav class="navbar">
@@ -248,16 +278,19 @@ const USER_HTML = `<!DOCTYPE html>
       <div id="products-grid" class="grid">${PRODUCTS_HTML}</div>
     </div>
 
-    <!-- CHI TIẾT SẢN PHẨM -->
+    <!-- TRANG CHI TIẾT SẢN PHẨM (GIỐNG ẢNH 100%) -->
     <div id="detail-view">
       <div style="font-size:13px; color:#94a3b8; margin-bottom:20px;">
         <span style="color:#38bdf8; cursor:pointer;" onclick="showHome()">Trang chủ</span> › <span id="bc-name"></span>
       </div>
       <div class="product-layout">
+        
+        <!-- BÊN TRÁI -->
         <div class="product-left">
           <div class="variant-list-box">
             <div id="variant-list" class="variant-grid"></div>
           </div>
+          
           <div class="detail-box">
             <div class="detail-box-header">
               <span class="icon">📦</span> CHI TIẾT GÓI: <span id="current-variant-name" style="color:#ef4444"></span>
@@ -266,9 +299,10 @@ const USER_HTML = `<!DOCTYPE html>
           </div>
         </div>
 
+        <!-- BÊN PHẢI -->
         <div class="checkout-sidebar">
           <h3>Thông tin Order</h3>
-          <div style="color:#64748b; font-size:13px; font-style:italic; margin-bottom:20px;">Không có trường thông tin nào cần điền</div>
+          <div class="checkout-note">Không có trường thông tin nào cần điền</div>
           
           <div class="checkout-row">
             <span>Số lượng</span>
@@ -292,8 +326,13 @@ const USER_HTML = `<!DOCTYPE html>
           </div>
           
           <div class="stock-status">✅ Kho hàng: <span id="detail-stock"></span> sản phẩm</div>
-          <button class="btn-buy" onclick="processCheckout()">🛒 Đặt hàng ngay</button>
+          
+          <div class="action-buttons">
+            <button class="btn-buy" onclick="processCheckout()">🛒 Đặt hàng ngay</button>
+            <button class="btn-cart" onclick="processCheckout()">🛒</button>
+          </div>
         </div>
+
       </div>
     </div>
 
@@ -344,6 +383,7 @@ window.onload = function() {
   updateAuthUI(); 
 };
 
+// HIỂN THỊ NÚT ĐĂNG NHẬP GMAIL HOẶC AVATAR
 function updateAuthUI() {
   var authArea = document.getElementById('auth-area');
   if (currentUserEmail) {
@@ -355,6 +395,7 @@ function updateAuthUI() {
     document.getElementById('profile-avatar').innerText = initial;
     document.getElementById('profile-name').innerText = shortName;
   } else {
+    // ĐÂY LÀ NÚT ĐĂNG NHẬP GMAIL
     authArea.innerHTML = '<a href="/auth/google" class="btn-login"><img src="https://upload.wikimedia.org/wikipedia/commons/5/53/Google_%22G%22_Logo.svg" width="16"> Đăng nhập Gmail</a>';
   }
 }
@@ -423,6 +464,7 @@ function fetchAndRenderOrders() {
   });
 }
 
+// XỬ LÝ CHI TIẾT SẢN PHẨM KHI CLICK VÀO
 function showDetail(productId) {
   productId = Number(productId);
   for(var i=0; i<allProducts.length; i++){
@@ -444,20 +486,25 @@ function showDetail(productId) {
   updatePrice();
 }
 
+// RENDER CÁC GÓI BÊN TRÁI
 function renderVariants() {
   var vHtml = '';
   currentProduct.variants.forEach(function(v, idx) {
     var isActive = (idx === selectedVariantIdx) ? 'active' : '';
     vHtml += '<div class="variant-item ' + isActive + '" onclick="selectVariant(' + idx + ')">' +
+             '<div class="variant-content">' +
+             '<img src="' + currentProduct.img + '" class="variant-thumb">' +
              '<div class="variant-info">' +
              '<b>' + v.name + '</b>' +
              '<span>' + v.price.toLocaleString('vi-VN') + 'đ <span class="green-txt">⚡ Giao ngay</span></span>' +
+             '</div>' +
              '</div>' +
              '<div class="radio-circle"></div>' +
              '</div>';
   });
   document.getElementById('variant-list').innerHTML = vHtml;
   
+  // Cập nhật chi tiết gói bên dưới
   document.getElementById('current-variant-name').innerText = currentProduct.variants[selectedVariantIdx].name;
   document.getElementById('detail-box-content').innerHTML = currentProduct.detailBox || currentProduct.desc;
 }
